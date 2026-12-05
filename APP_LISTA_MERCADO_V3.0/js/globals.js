@@ -223,8 +223,11 @@
 
         // ==================== INICIALIZACIoN ====================
         document.addEventListener('DOMContentLoaded', () => {
-			const savedTheme = localStorage.getItem('smartMenu_theme') || 'dark';
+			const savedTheme = localStorage.getItem('smartMenu_theme') || 'light';
 			document.body.setAttribute('data-theme', savedTheme);
+			const savedDensity = localStorage.getItem('smartMenu_densidad') || 'comfortable';
+			document.body.setAttribute('data-density', savedDensity);
+			if (typeof actualizarTemaUI === 'function') actualizarTemaUI();
 
 			// Aplicar operadores eliminados localmente antes de derivar la config
 			aplicarOperadoresEliminados();

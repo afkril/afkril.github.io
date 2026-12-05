@@ -38,6 +38,7 @@
                 currentData = resumen; window.__actaCurrentData = resumen;
                 updateCategoryCounts(resumen);
                 applyFilters();
+                renderResumenSemanal();
                 
                 document.getElementById('resultContainer').style.display = 'block';
                 document.getElementById('catFilters').style.display = 'grid';
@@ -70,6 +71,7 @@
             });
             renderTable(filteredData);
             document.getElementById('totalItems').textContent = Object.keys(filteredData).length;
+            renderResumenSemanal();
         }
 
         function renderTable(data) {
@@ -93,8 +95,8 @@
                     <td><div class="product-name"><div class="category-badge badge-${item.c}"></div><span class="pn-text">${name}</span>${swapUI(name)}</div></td>
                     <td><span class="amount-badge">${item.qIndividual.toFixed(2)} ${item.u}</span></td>
                     <td><strong>${item.qTotal.toFixed(2)} ${item.u}</strong></td>
-                    <td><span class="suggested-amount">${(name.toLowerCase().trim()==='leche' ? formatLecheConModo(item.qTotal, (document.getElementById('leche-modo-semanal')||{}).value||'ml') : (name.toLowerCase().trim()==='yogurt' ? formatYogurtConModo(item.qTotal, (document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal, item.u, name)))}</span></td>
-                    <td><input type="text" class="input-entrega ${valorPrevio ? 'saved' : ''}" value="${valorPrevio}" oninput="guardarEntrega('${idRef}', this.value, this)" placeholder="..."></td>
+                    <td><span class="suggested-amount">${(name.toLowerCase().trim()==='leche' ? formatLecheConModo(item.qTotal, (document.getElementById('leche-modo-semanal')||{}).value||'ml') : (name.toLowerCase().trim()==='yogurt' ? formatYogurtConModo(item.qTotal, (document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : (name.toLowerCase().trim()==='kumis' ? formatKumisConModo(item.qTotal, (document.getElementById('kumis-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal, item.u, name))))}</span></td>
+                    <td><span class="entrega-wrap"><input type="text" class="input-entrega ${valorPrevio ? 'saved' : ''}" value="${valorPrevio}" oninput="guardarEntrega('${idRef}', this.value, this)" placeholder="${placeholderEntregaSemanal(name, item)}" title="Entrega en la unidad del modo activo. Leche, yogurt y kumis: no uses Lb, son líquidos."><span class="entrega-unidad">${unidadEntregaSemanal(name, item)}</span></span></td>
                     <td class="no-print"><button class="detail-btn" onclick="abrirDetalleProducto('${nameEscaped}')">🔍 Ver</button></td>
                 </tr>`;
             });
@@ -103,9 +105,72 @@
             document.getElementById('resultado').innerHTML = html;
         }
 
+        // Ejemplo visible en la casilla Entrega, segun el modo activo del producto,
+        // para que no se digite "7 Lb" en la leche ni "2 L" sin que se entienda.
+        function placeholderEntregaSemanal(name, item) {
+            var n = (name || '').toLowerCase().trim();
+            if (n === 'leche') {
+                var m = (document.getElementById('leche-modo-semanal') || {}).value || 'ml';
+                return m === 'litros' ? 'Ej: 7 L' : (m === 'bolsas900' ? 'Ej: 9 bolsas' : 'Ej: 7800 ml');
+            }
+            if (n === 'yogurt') {
+                var my = (document.getElementById('yogurt-modo-semanal') || {}).value || 'und150';
+                return my === 'litros' ? 'Ej: 2 L' : 'Ej: 13 und';
+            }
+            if (n === 'kumis') {
+                var mk = (document.getElementById('kumis-modo-semanal') || {}).value || 'und150';
+                return mk === 'litros' ? 'Ej: 2 L' : 'Ej: 13 und';
+            }
+            return 'Ej: ' + (item.u || '');
+        }
+
+
+        // V3.7: unidad visible junto a la casilla Entrega, segun el modo activo.
+        function unidadEntregaSemanal(name, item) {
+            var n = (name || '').toLowerCase().trim();
+            if (n === 'leche') {
+                var m = (document.getElementById('leche-modo-semanal') || {}).value || 'ml';
+                return m === 'litros' ? 'L' : (m === 'bolsas900' ? 'bolsas' : 'ml');
+            }
+            if (n === 'yogurt') {
+                var my = (document.getElementById('yogurt-modo-semanal') || {}).value || 'und150';
+                return my === 'litros' ? 'L' : 'und';
+            }
+            if (n === 'kumis') {
+                var mk = (document.getElementById('kumis-modo-semanal') || {}).value || 'und150';
+                return mk === 'litros' ? 'L' : 'und';
+            }
+            return item.u || '';
+        }
+
+        // V3.7: barra de resumen fija de la lista semanal (ninos, dias,
+        // productos, entregas digitadas y pendientes). No toca ningun dato.
+        function renderResumenSemanal() {
+            var barra = document.getElementById('resumenSemanal');
+            if (!barra) return;
+            if (!currentData) { barra.style.display = 'none'; return; }
+            var productos = Object.keys(currentData).length;
+            var entregas = 0;
+            Object.keys(currentData).forEach(function(name) {
+                var idRef = currentRegional + '_' + name.replace(/\s/g, '');
+                var v = '';
+                try { v = localStorage.getItem(ENTREGA_KEY_PREFIX + idRef) || ''; } catch (e) {}
+                if (v.trim()) entregas++;
+            });
+            var ninos = parseInt((document.getElementById('num-p') || {}).value, 10) || 0;
+            var dias = document.querySelectorAll('.d-ch:checked').length;
+            document.getElementById('rsNinos').textContent = ninos;
+            document.getElementById('rsDias').textContent = dias;
+            document.getElementById('rsProductos').textContent = productos;
+            document.getElementById('rsEntregas').textContent = entregas;
+            document.getElementById('rsPendientes').textContent = Math.max(0, productos - entregas);
+            barra.style.display = 'flex';
+        }
+
         function guardarEntrega(idRef, valor, input) {
             localStorage.setItem(`${ENTREGA_KEY_PREFIX}${idRef}`, valor);
             input.classList.toggle('saved', !!valor);
+            renderResumenSemanal();
         }
 
         const ORDER_CATEGORIES = { "granos": 1, "lacteos": 2, "proteinas": 3, "verduras": 4, "frutas": 5, "panaderia": 6 };

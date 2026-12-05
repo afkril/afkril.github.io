@@ -1,0 +1,55 @@
+APP LISTA MERCADO — CAMBIOS V3.7 (2026-12-03)
+Rediseño visual según la recomendación general: A · Claro Institucional
+como tema base + D · Compacto Pro como densidad, con B · Oscuro Pulido
+como segundo tema (y C · Cálido Mercado como tercera opción).
+Todo lo de V3.6 sigue igual: la corrección de leche/kumis en litros
+no se tocó (las 40 pruebas de V3.6 siguen pasando).
+
+TEMAS (nuevo sistema por variables, en css/main.css al final)
+- Claro Institucional (por defecto): fondo #f4f7fb, tarjetas blancas,
+  texto azul noche #0e1e33, azul Neiva #1d4ed8. Máximo contraste.
+- Oscuro Pulido: el oscuro actual suavizado (fondo #0b1220, tarjetas
+  #141f36) con un solo acento dorado #d9a441.
+- Cálido Mercado: papel crema #faf5ec, terracota #c2410c, verde hoja.
+- Selector en el sidebar: Claro / Oscuro / Cálido. Se guarda en
+  localStorage (smartMenu_theme) y se aplica antes de pintar la página
+  para que no parpadee. La primera vez que se abre V3.7 arranca en Claro;
+  después se respeta el tema que ella elija.
+- El tema anterior guardado ("dark") ya no se hereda a ciegas: la
+  migración de una sola vez (smartMenu_tema_v37) pone Claro la primera
+  vez y luego respeta su elección.
+
+DENSIDAD COMPACTA (D, combinable con cualquier tema)
+- Botón "Vista: Cómoda / Compacta" en el sidebar. Compacta reduce
+  paddings de la tabla, la configuración y el menú. Se guarda en
+  localStorage (smartMenu_densidad).
+
+ESTRUCTURA (las 3 primeras mejoras de la propuesta)
+1) Configuración única: la barra semanal ahora es una tarjeta con
+   título "Configuración de la lista" y la pista de que el Directorio
+   y el acta usan esa misma configuración (los selectores ya se
+   sincronizaban desde V3.6; ahora se ve como una sola).
+2) Resumen fijo: al generar la lista aparece una barra fija con
+   Niños, Días, Productos, Entregas digitadas y Pendientes, que se
+   actualiza al digitar cada entrega (js/calculadora-semanal.js:
+   renderResumenSemanal).
+3) Tabla rediseñada: cada casilla Entrega muestra su unidad al lado
+   (L / bolsas / ml / und / gr según el modo activo); colores por
+   categoría unificados en la tabla y en los filtros (granos ámbar,
+   proteínas rosa, lácteos azul, verduras verde, frutas naranja,
+   panadería marrón); botón Generar más grande, como acción principal.
+
+MENÚ Y MÓVIL
+- Sidebar agrupado: "Trabajo diario" (Minutas, Mensual, Directorio UDS),
+  "Configuración" (Proveedores, Editor, Agregar Minutas, Gestión de
+  Operadores) y "Recursos" (lo de antes). Sin cambios de funciones.
+- Barra de navegación inferior en celular (Minutas / Mensual /
+  Directorio / Guardadas), sincronizada con la sección activa.
+- Foco visible en teclado y campos a 16 px en móvil (sin zoom al tocar).
+
+PRUEBAS
+- 46 comprobaciones V3.7 (temas, densidad, unidad visible, resumen,
+  HTML y CSS) + 40 de V3.6: todas pasan.
+- No probado en navegador real con datos de Michelle: que revise
+  que el tema Claro se lea bien en su celular y en su PC, y que la
+  barra inferior no tape el botón de exportar en la vista mensual.

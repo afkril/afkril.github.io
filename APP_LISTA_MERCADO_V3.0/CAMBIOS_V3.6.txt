@@ -1,0 +1,50 @@
+APP LISTA MERCADO - CAMBIOS V3.6 (2026-12-03)
+Corrige el conflicto al generar el acta desde un directorio: la leche
+salia mal y el kumis no se ajustaba como el yogurt.
+
+QUE ESTABA MAL (verificado con los datos de la captura de Michelle)
+- Leche: la entrega digitada "7 Lb" se leia como 7 x 500 g = 3500 y
+  luego se multiplicaba x1000 por el modo Litros -> "3500 L" en el acta
+  (columnas solicitada y recibida, porque el acta copia la entrega en
+  ambas). El yogurt salia bien (2 L) porque no tenia entrega digitada.
+- Kumis: la entrega "2 L" se leia como 2 unidades y el acta ponia
+  "2 und 150 cc" en vez de 2 L. El kumis no tenia selector de modo
+  (solo existia para leche y yogurt) y en la lista mensual el bloque
+  del yogurt estaba despues de un retorno generico, asi que el modo
+  Litros nunca se aplicaba ahi.
+
+QUE CAMBIO
+- La entrega ahora se interpreta segun la unidad escrita y la familia
+  del producto: "7 L" en leche = 7000 ml; "2 L" en yogurt/kumis =
+  2 / 0.15 unidades; "7 Lb" en leche ya no se convierte a gramos:
+  el numero se toma en el modo activo (7 Lb -> 7 L en modo Litros).
+  En granos/proteinas "1 Lb" sigue siendo 500 g y "1/2 Lb" 250 g.
+- Kumis con selector propio "Kumis: mostrar como" (Unidades 150 ml /
+  Litros) en: lista semanal, lista mensual, Directorio (pestana y
+  panel flotante) y modal de acta individual. Se guarda y se restaura
+  igual que leche y yogurt (listas guardadas, directorios guardados
+  y exportacion/importacion a Excel).
+- Lista mensual: el yogurt y el kumis ya respetan el modo Litros al
+  mostrar el sugerido y al sumar semanas ("2 L" + "2 L" = "4 L"), y
+  la entrega mensual se convierte del modo activo a la unidad base
+  antes de recalcular por cobertura (antes el recalculo se anulaba
+  solo). El total de entrega de cada fila mensual tambien se muestra
+  en el modo activo (antes decia "7 ml" aunque fueran 7 L).
+- La casilla Entrega de la lista semanal ahora muestra un ejemplo
+  segun el modo ("Ej: 7 L", "Ej: 2 L", "Ej: 13 und") para no digitar
+  "7 Lb" en un liquido.
+
+VERIFICADO (prueba automatica, 40 comprobaciones)
+- Caso exacto de la captura, cobertura 13: Leche 8 L solicitada /
+  7 L recibida (antes 3500 L); Kumis 2 L / 2 L (antes 2 und 150 cc);
+  Yogurt 2 L / 2 L; Queso 1/2 Lb sin cambios.
+- Cobertura 7: Leche 4 L / 4 L; Kumis 1 L / 1 L.
+- Sin entrega digitada: recibida = sugerida. Modo und150 sin cambios.
+- Mensual, 2 semanas: Leche 16 L / 14 L; Kumis 4 L / 4 L.
+
+NOTA: la entrega ya guardada como "7 Lb" en este navegador ahora se
+lee como 7 en modo Litros, asi que el acta sale bien sin reescribirla;
+igual conviene dejarla como "7 L" para que quede clara. En el acta,
+la columna solicitada sigue copiando la entrega digitada (diseno
+actual del formato); si quieres que solicitada quede con lo sugerido
+y recibida con la entrega, avisame y lo separo.

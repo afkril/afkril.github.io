@@ -278,8 +278,8 @@
                 var sorted = Object.entries(currentData).sort(function(a,b){ return (ORDER_CATEGORIES[a[1].c]||99)-(ORDER_CATEGORIES[b[1].c]||99); });
                 sorted.forEach(function(entry) {
                     var name = entry[0]; var item = entry[1];
-                    var _esLeche = name.toLowerCase().trim()==='leche'; var _esYogurt = name.toLowerCase().trim()==='yogurt';
-                    var _cants = _esLeche ? formatLecheConModo(item.qTotal,(document.getElementById('leche-modo-semanal')||{}).value||'ml') : (_esYogurt ? formatYogurtConModo(item.qTotal,(document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal,item.u,name));
+                    var _esLeche = name.toLowerCase().trim()==='leche'; var _esYogurt = name.toLowerCase().trim()==='yogurt'; var _esKumis = name.toLowerCase().trim()==='kumis';
+                    var _cants = _esLeche ? formatLecheConModo(item.qTotal,(document.getElementById('leche-modo-semanal')||{}).value||'ml') : (_esYogurt ? formatYogurtConModo(item.qTotal,(document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : (_esKumis ? formatKumisConModo(item.qTotal,(document.getElementById('kumis-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal,item.u,name)));
                     items.push({ nombre: name, componente: CAT_LABEL[item.c]||item.c, cantSolicitada: _cants, categoria: item.c });
                 });
             } else if (fuente === 'mensual' && monthlyData) {
@@ -473,10 +473,12 @@
             var elFuente = document.getElementById('tab-dir-fuente') || document.getElementById('acta-modal-fuente-val');
             var elLeche  = document.getElementById('tab-dir-leche-modo') || document.getElementById('am-leche-modo');
             var elYogurt = document.getElementById('tab-dir-yogurt-modo') || document.getElementById('am-yogurt-modo');
+            var elKumis  = document.getElementById('tab-dir-kumis-modo') || document.getElementById('am-kumis-modo');
             return {
                 fuente:    elFuente ? elFuente.value : 'semanal',
                 lecheModo: elLeche  ? elLeche.value  : 'ml',
-                yogurtModo:elYogurt ? elYogurt.value : 'und150'
+                yogurtModo:elYogurt ? elYogurt.value : 'und150',
+                kumisModo: elKumis  ? elKumis.value  : 'und150'
             };
         }
 
@@ -545,7 +547,7 @@
             if (!cont) return;
             _intercambiosActualizarInfoDir();
             var fp = _intercambiosGetFuenteParams();
-            var items = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo);
+            var items = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
             if (!items || items.length === 0) {
                 cont.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--text-secondary);font-size:0.8rem;">' +
                     'No hay productos en la lista ' + (fp.fuente === 'mensual' ? 'mensual' : 'semanal') + ' generada.<br>Genere primero la lista de productos.</div>';
@@ -668,6 +670,10 @@
                 var srcYEl = document.getElementById(srcYId);
                 var dstYEl = document.getElementById('am-yogurt-modo');
                 if (srcYEl && dstYEl) dstYEl.value = srcYEl.value;
+                var srcKId = fuente === 'mensual' ? 'kumis-modo-mensual' : 'kumis-modo-semanal';
+                var srcKEl = document.getElementById(srcKId);
+                var dstKEl = document.getElementById('am-kumis-modo');
+                if (srcKEl && dstKEl) dstKEl.value = srcKEl.value;
             } catch(e) {}
             document.getElementById('acta-modal-overlay').style.display = 'block';
             document.getElementById('acta-modal-panel').style.display = 'block';
@@ -686,7 +692,8 @@
             var coberturaVal = document.getElementById('am-cobertura') ? parseInt(document.getElementById('am-cobertura').value) || 0 : 0;
             var lecheModo = document.getElementById('am-leche-modo') ? document.getElementById('am-leche-modo').value : 'ml';
             var yogurtModo = document.getElementById('am-yogurt-modo') ? document.getElementById('am-yogurt-modo').value : 'und150';
-            var items = obtenerItemsActa(fuente, coberturaVal > 0 ? coberturaVal : null, lecheModo, yogurtModo);
+            var kumisModo = document.getElementById('am-kumis-modo') ? document.getElementById('am-kumis-modo').value : 'und150';
+            var items = obtenerItemsActa(fuente, coberturaVal > 0 ? coberturaVal : null, lecheModo, yogurtModo, kumisModo);
             var params = {
                 responsable:    document.getElementById('am-responsable').value,
                 telefono:       document.getElementById('am-telefono').value,
@@ -721,21 +728,50 @@
             return Math.round(mlTotal) + ' ml';
         }
 
+        // Productos en unidades de 150cc (yogurt y kumis): el total siempre viene
+        // en unidades de 150cc. modo: 'und150' (unidades de 150ml) | 'litros'
+        // (litros enteros: 1 und = 0.15 L). Yogurt y Kumis usan EL MISMO formato.
+        function formatUnd150ConModo(totalUnd, modo) {
+            if (!modo || modo === 'und150') return Math.ceil(totalUnd) + ' und 150ml';
+            if (modo === 'litros') return Math.round(totalUnd * 0.15) + ' L';
+            return Math.ceil(totalUnd) + ' und 150ml';
+        }
         // yogurtTotal: total en unidades de 150cc (como vienen en los datos)
         // yogurtModo: 'und150' (unidades de 150ml) | 'litros' (litros enteros)
         function formatYogurtConModo(yogurtTotal, yogurtModo) {
-            if (!yogurtModo || yogurtModo === 'und150') return Math.ceil(yogurtTotal) + ' und 150ml';
-            if (yogurtModo === 'litros') return Math.round(yogurtTotal * 0.15) + ' L';
-            return Math.ceil(yogurtTotal) + ' und 150ml';
+            return formatUnd150ConModo(yogurtTotal, yogurtModo);
+        }
+        // kumisTotal: total en unidades de 150cc (como vienen en los datos)
+        // kumisModo: 'und150' (unidades de 150ml) | 'litros' (litros enteros)
+        function formatKumisConModo(kumisTotal, kumisModo) {
+            return formatUnd150ConModo(kumisTotal, kumisModo);
+        }
+        // Numero digitado en la columna Entrega mensual (sin unidad escrita) a
+        // unidad base del producto: leche -> ml, yogurt/kumis -> und 150cc.
+        // El numero se interpreta en el modo activo de ese producto.
+        function entregaMensualABase(num, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo) {
+            if (esLeche) {
+                if (!lecheModo || lecheModo === 'ml') return num;
+                if (lecheModo === 'litros') return num * 1000;
+                if (lecheModo === 'bolsas900') return num * 900;
+                return num;
+            }
+            if (esYogurt || esKumis) {
+                var modo = esYogurt ? yogurtModo : kumisModo;
+                if (modo === 'litros') return num / 0.15;
+                return num;
+            }
+            return num;
         }
 
         // Categorías que ajustan cantidad según cobertura del directorio.
         // Granos, frutas y verduras usan gramaje completo sin importar los cupos.
         var CATS_CON_COBERTURA = { 'lacteos': true, 'proteinas': true, 'panaderia': true };
 
-        function obtenerItemsActa(fuente, coberturaOverride, lecheModo, yogurtModo) {
+        function obtenerItemsActa(fuente, coberturaOverride, lecheModo, yogurtModo, kumisModo) {
             lecheModo = lecheModo || 'ml';
             yogurtModo = yogurtModo || 'und150';
+            kumisModo = kumisModo || 'und150';
             var items = [];
             if (fuente === 'semanal' && currentData) {
                 var sorted = Object.entries(currentData).sort(function(a,b){
@@ -750,14 +786,15 @@
                     var qTotal = aplicarCobertura ? calcularQTotalConCobertura(item, fuente, name, coberturaOverride) : item.qTotal;
                     var esLeche = name.toLowerCase().trim() === 'leche';
                     var esYogurt = name.toLowerCase().trim() === 'yogurt';
-                    var cantSugerida = esLeche ? formatLecheConModo(qTotal, lecheModo) : (esYogurt ? formatYogurtConModo(qTotal, yogurtModo) : redondearComercial(qTotal, item.u, name));
+                    var esKumis = name.toLowerCase().trim() === 'kumis';
+                    var cantSugerida = esLeche ? formatLecheConModo(qTotal, lecheModo) : (esYogurt ? formatYogurtConModo(qTotal, yogurtModo) : (esKumis ? formatKumisConModo(qTotal, kumisModo) : redondearComercial(qTotal, item.u, name)));
                     var idRef = currentRegional + '_' + name.replace(/\s/g,'');
                     var entregaRaw = localStorage.getItem(ENTREGA_KEY_PREFIX + idRef);
                     var cantRecibida;
                     if (entregaRaw && entregaRaw.trim()) {
                         if (aplicarCobertura) {
                             // Recalcular el valor de entrega digitado según la cobertura del directorio
-                            var entregaRecalc = recalcularEntregaConCobertura(entregaRaw.trim(), item, name, coberturaOverride, esLeche, lecheModo, esYogurt, yogurtModo);
+                            var entregaRecalc = recalcularEntregaConCobertura(entregaRaw.trim(), item, name, coberturaOverride, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo);
                             cantRecibida = entregaRecalc || entregaRaw.trim();
                         } else {
                             cantRecibida = entregaRaw.trim();
@@ -784,12 +821,14 @@
                     // Solo recalcular por cobertura en lácteos, proteínas y panadería
                     var aplicarCoberturaMens = coberturaOverride && CATS_CON_COBERTURA[item.c];
                     var total = Object.values(item.weeks||{}).reduce(function(s,w){ return s+(w.qTotal||0); },0);
+                    var totalOriginal = total;
                     if (aplicarCoberturaMens) {
                         total = calcularQTotalMensualConCobertura(item, coberturaOverride);
                     }
                     var esLeche = name.toLowerCase().trim() === 'leche';
                     var esYogurt = name.toLowerCase().trim() === 'yogurt';
-                    var cantStr = esLeche ? formatLecheConModo(total, lecheModo) : (esYogurt ? formatYogurtConModo(total, yogurtModo) : redondearComercial(total, item.u, name));
+                    var esKumis = name.toLowerCase().trim() === 'kumis';
+                    var cantStr = esLeche ? formatLecheConModo(total, lecheModo) : (esYogurt ? formatYogurtConModo(total, yogurtModo) : (esKumis ? formatKumisConModo(total, kumisModo) : redondearComercial(total, item.u, name)));
                     var idBase = currentRegional + '_monthly_' + name.replace(/\s/g,'');
                     var totalEntrega = 0; var hasEntrega = false;
                     // Determinar cobertura original (número de niños de la lista base) para el recálculo proporcional
@@ -797,19 +836,25 @@
                         var rawWk = localStorage.getItem(ENTREGA_KEY_PREFIX + idBase + '_w' + wk) || '';
                         if (rawWk) {
                             var v = parseFloat(rawWk);
-                            if (!isNaN(v) && v > 0) { totalEntrega += v; hasEntrega = true; }
+                            // La entrega mensual se digita SIN unidad: el numero esta
+                            // en el modo activo (litros o und 150cc), no en la unidad
+                            // base. Se convierte a unidad base antes de comparar.
+                            if (!isNaN(v) && v > 0) { totalEntrega += entregaMensualABase(v, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo); hasEntrega = true; }
                         }
                     });
                     var cantRecibida;
                     if (hasEntrega) {
-                        if (aplicarCoberturaMens && total > 0) {
-                            // Recalcular proporcionalmente: factorUsuario * nuevoTotalConCobertura
-                            var factorUsuarioMensual = totalEntrega / total;
-                            var totalNuevoMensual = calcularQTotalMensualConCobertura(item, coberturaOverride);
-                            var totalEntregaRecalc = factorUsuarioMensual * totalNuevoMensual;
-                            cantRecibida = esLeche ? formatLecheConModo(totalEntregaRecalc, lecheModo) : (esYogurt ? formatYogurtConModo(totalEntregaRecalc, yogurtModo) : redondearComercial(totalEntregaRecalc, item.u, name));
+                        if (aplicarCoberturaMens && totalOriginal > 0) {
+                            // Recalcular proporcionalmente: factorUsuario * nuevoTotalConCobertura.
+                            // El factor se calcula contra el total ORIGINAL (sin cobertura):
+                            // antes se dividia entre el total ya ajustado, con lo que el
+                            // recalculo se anulaba solo y la entrega quedaba en la unidad
+                            // digitada sin convertir (ej. 7 en litros -> 0 L).
+                            var factorUsuarioMensual = totalEntrega / totalOriginal;
+                            var totalEntregaRecalc = factorUsuarioMensual * total;
+                            cantRecibida = esLeche ? formatLecheConModo(totalEntregaRecalc, lecheModo) : (esYogurt ? formatYogurtConModo(totalEntregaRecalc, yogurtModo) : (esKumis ? formatKumisConModo(totalEntregaRecalc, kumisModo) : redondearComercial(totalEntregaRecalc, item.u, name)));
                         } else {
-                            cantRecibida = esLeche ? formatLecheConModo(totalEntrega, lecheModo) : (esYogurt ? formatYogurtConModo(totalEntrega, yogurtModo) : redondearComercial(totalEntrega, item.u, name));
+                            cantRecibida = esLeche ? formatLecheConModo(totalEntrega, lecheModo) : (esYogurt ? formatYogurtConModo(totalEntrega, yogurtModo) : (esKumis ? formatKumisConModo(totalEntrega, kumisModo) : redondearComercial(totalEntrega, item.u, name)));
                         }
                     } else {
                         cantRecibida = cantStr;
@@ -850,6 +895,9 @@
 
         // Convierte el valor digitado de entrega a ml (para leche) segun el modo activo.
         // Ej: en modo bolsas900, "13" = 13 bolsas = 13*900 ml = 11700 ml.
+        // NOTA: ya no se usa dentro de recalcularEntregaConCobertura; se conserva
+        // por compatibilidad. La conversion ahora la hace parsearEntregaAUnidadBase,
+        // que interpreta la unidad ESCRITA y evita convertir dos veces.
         function entregaToMlLeche(numEntrega, lecheModo) {
             if (!lecheModo || lecheModo === 'ml') return numEntrega;
             if (lecheModo === 'litros') return numEntrega * 1000;
@@ -857,15 +905,57 @@
             return numEntrega;
         }
 
+        // Convierte lo digitado en Entrega a la unidad base del producto:
+        // leche -> ml, yogurt/kumis -> und de 150cc, resto -> gramos/und.
+        // La unidad escrita manda cuando pertenece a la familia del producto:
+        //   "7 L" en leche = 7000 ml; "2 L" en yogurt/kumis = 2 / 0.15 und.
+        // Si no hay unidad, o la unidad no es de su familia ("7 Lb" en leche),
+        // el numero se interpreta en el MODO ACTIVO, sin convertir Lb a gramos.
+        // Antes, parsearNumeroEntrega("7 Lb") devolvia 3500 (7x500g) y luego
+        // entregaToMlLeche lo multiplicaba x1000 en modo litros: 3500 L en el acta.
+        function parsearEntregaAUnidadBase(entregaRaw, item, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo) {
+            if (!entregaRaw) return null;
+            var t = String(entregaRaw).trim();
+            if (!t) return null;
+            if (/^½\s*[Ll]b$/.test(t)) return (!esLeche && !esYogurt && !esKumis) ? 250 : null;
+            var mNum = t.match(/^([\d]+(?:[.,]\d+)?)/);
+            if (!mNum) return null;
+            var num = parseFloat(mNum[1].replace(',', '.'));
+            var resto = t.slice(mNum[0].length).trim().toLowerCase();
+            if (esLeche) {
+                if (/^(l|lt|litros?)$/.test(resto) || resto.indexOf('litro') === 0) return num * 1000;
+                if (resto === 'ml' || resto === 'mililitros') return num;
+                if (resto.indexOf('bolsa') === 0) return num * 900;
+                // Numero solo o unidad de otra familia (Lb, gr, und...): numero en modo activo
+                if (!lecheModo || lecheModo === 'ml') return num;
+                if (lecheModo === 'litros') return num * 1000;
+                if (lecheModo === 'bolsas900') return num * 900;
+                return num;
+            }
+            if (esYogurt || esKumis) {
+                var modo = esYogurt ? yogurtModo : kumisModo;
+                if (/^(l|lt|litros?)$/.test(resto) || resto.indexOf('litro') === 0) return num / 0.15;
+                if (resto.indexOf('und') === 0) return num;
+                if (!modo || modo === 'und150') return num;
+                if (modo === 'litros') return num / 0.15;
+                return num;
+            }
+            // Resto de productos (base en gramos): Lb solo aqui tiene sentido
+            var mLb = t.match(/^(\d+)\s*½\s*[Ll]b$/);
+            if (mLb) return parseInt(mLb[1]) * 500 + 250;
+            var mLibra = t.match(/^(\d+(?:\.\d+)?)\s*[Ll]b$/);
+            if (mLibra) return parseFloat(mLibra[1]) * 500;
+            return num;
+        }
+
         // Recalcula el valor de entrega digitado (texto libre) segun la cobertura del directorio.
         // Usa la proporcion: factorUsuario = entregaEnUnidadBase / qTotalOriginal
         // y aplica ese factor al nuevo qTotal calculado con la cobertura del directorio.
-        function recalcularEntregaConCobertura(entregaRaw, item, name, cobertura, esLeche, lecheModo, esYogurt, yogurtModo) {
-            var numEntrega = parsearNumeroEntrega(entregaRaw);
-            if (numEntrega === null || numEntrega <= 0) return null;
-
-            // Para leche: convertir el numero digitado a ml para comparar con item.qTotal (que siempre es ml)
-            var numEntregaBase = esLeche ? entregaToMlLeche(numEntrega, lecheModo) : numEntrega;
+        function recalcularEntregaConCobertura(entregaRaw, item, name, cobertura, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo) {
+            // parsearEntregaAUnidadBase ya devuelve el valor EN UNIDAD BASE
+            // (ml para leche, und 150cc para yogurt/kumis): no se vuelve a convertir.
+            var numEntregaBase = parsearEntregaAUnidadBase(entregaRaw, item, esLeche, lecheModo, esYogurt, yogurtModo, esKumis, kumisModo);
+            if (numEntregaBase === null || numEntregaBase <= 0) return null;
 
             if (!item.qTotal || item.qTotal <= 0) return null;
 
@@ -885,6 +975,7 @@
 
             if (esLeche) return formatLecheConModo(qRecalculado, lecheModo);
             if (esYogurt) return formatYogurtConModo(qRecalculado, yogurtModo);
+            if (esKumis) return formatKumisConModo(qRecalculado, kumisModo);
             return redondearComercial(qRecalculado, item.u, name);
         }
 
@@ -1911,7 +2002,8 @@ function construirActaSheetXML(sheetXmlOriginal, items, params, layoutCfg) {
             var coberturaUDS = uds.cobertura && uds.cobertura > 0 ? uds.cobertura : null;
             var lecheModo = document.getElementById('dir-leche-modo') ? document.getElementById('dir-leche-modo').value : 'ml';
             var yogurtModo = document.getElementById('dir-yogurt-modo') ? document.getElementById('dir-yogurt-modo').value : 'und150';
-            var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo);
+            var kumisModo = document.getElementById('dir-kumis-modo') ? document.getElementById('dir-kumis-modo').value : 'und150';
+            var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo, kumisModo);
             // Añadir datos de quien recibe desde el directorio
             uds.recibeNombre = uds.responsable || '';
             uds.recibeDoc    = uds.documentoId  || '';
@@ -1930,8 +2022,9 @@ function construirActaSheetXML(sheetXmlOriginal, items, params, layoutCfg) {
             var fuente = document.getElementById('dir-fuente').value || 'semanal';
             var lecheModo = document.getElementById('dir-leche-modo') ? document.getElementById('dir-leche-modo').value : 'ml';
             var yogurtModo = document.getElementById('dir-yogurt-modo') ? document.getElementById('dir-yogurt-modo').value : 'und150';
+            var kumisModo = document.getElementById('dir-kumis-modo') ? document.getElementById('dir-kumis-modo').value : 'und150';
             // Check if any item would exist with current filters
-            var itemsTest = obtenerItemsActa(fuente, null, lecheModo, yogurtModo);
+            var itemsTest = obtenerItemsActa(fuente, null, lecheModo, yogurtModo, kumisModo);
             if (itemsTest.length === 0) {
                 showToast('No hay productos. Genere primero la lista ' + fuente + '.','warning');
                 return;
@@ -1942,10 +2035,9 @@ function construirActaSheetXML(sheetXmlOriginal, items, params, layoutCfg) {
             for (var i=0; i<directorioUDS.length; i++) {
                 var uds = directorioUDS[i];
                 var coberturaUDS = uds.cobertura && uds.cobertura > 0 ? uds.cobertura : null;
-                var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo);
                 var params = Object.assign({}, fijos, uds, {observaciones:'', recibeNombre: uds.responsable||'', recibeDoc: uds.documentoId||''});
                 try {
-                    var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo);
+                    var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo, kumisModo);
                     await generarActaExcelXML(items, params, null);
                     await new Promise(function(r){ setTimeout(r, 600); });
                 } catch(e) {
@@ -1964,7 +2056,8 @@ function construirActaSheetXML(sheetXmlOriginal, items, params, layoutCfg) {
             var fuente = document.getElementById('dir-fuente').value || 'semanal';
             var lecheModo = document.getElementById('dir-leche-modo') ? document.getElementById('dir-leche-modo').value : 'ml';
             var yogurtModo = document.getElementById('dir-yogurt-modo') ? document.getElementById('dir-yogurt-modo').value : 'und150';
-            var itemsTest = obtenerItemsActa(fuente, null, lecheModo, yogurtModo);
+            var kumisModo = document.getElementById('dir-kumis-modo') ? document.getElementById('dir-kumis-modo').value : 'und150';
+            var itemsTest = obtenerItemsActa(fuente, null, lecheModo, yogurtModo, kumisModo);
             if (itemsTest.length === 0) {
                 showToast('No hay productos. Genere primero la lista ' + fuente + '.','warning');
                 return;
@@ -1976,7 +2069,7 @@ function construirActaSheetXML(sheetXmlOriginal, items, params, layoutCfg) {
             for (var i = 0; i < directorioUDS.length; i++) {
                 var uds = directorioUDS[i];
                 var coberturaUDS = uds.cobertura && uds.cobertura > 0 ? uds.cobertura : null;
-                var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo);
+                var items = obtenerItemsActa(fuente, coberturaUDS, lecheModo, yogurtModo, kumisModo);
                 var params = Object.assign({}, fijos, uds, {observaciones:'', recibeNombre: uds.responsable||'', recibeDoc: uds.documentoId||''});
                 listaUDS.push({ items: items, params: params });
             }
@@ -2060,7 +2153,8 @@ document.addEventListener('keydown', function(e) {
                 entregaNit:     document.getElementById('tab-dir-entrega-nit').value     || '',
                 fuente:         document.getElementById('tab-dir-fuente').value          || 'semanal',
                 lecheModo:      document.getElementById('tab-dir-leche-modo').value      || 'ml',
-                yogurtModo:     document.getElementById('tab-dir-yogurt-modo') ? document.getElementById('tab-dir-yogurt-modo').value : 'und150'
+                yogurtModo:     document.getElementById('tab-dir-yogurt-modo') ? document.getElementById('tab-dir-yogurt-modo').value : 'und150',
+                kumisModo:      document.getElementById('tab-dir-kumis-modo') ? document.getElementById('tab-dir-kumis-modo').value : 'und150'
             };
         }
 
@@ -2084,6 +2178,7 @@ document.addEventListener('keydown', function(e) {
             var ninosEl = document.getElementById('num-p');
             var lecheEl = document.getElementById('leche-modo-semanal');
             var yogurtEl = document.getElementById('yogurt-modo-semanal');
+            var kumisEl = document.getElementById('kumis-modo-semanal');
             return {
                 regional:  (typeof currentRegional !== 'undefined') ? currentRegional : '',
                 modalidad: (typeof currentModalidad !== 'undefined') ? currentModalidad : '',
@@ -2093,7 +2188,8 @@ document.addEventListener('keydown', function(e) {
                 ninos:     ninosEl ? ninosEl.value : '',
                 dias:      Array.from(document.querySelectorAll('.d-ch:checked')).map(function(cb){ return parseInt(cb.value); }),
                 lecheModoSemanal:  lecheEl ? lecheEl.value : '',
-                yogurtModoSemanal: yogurtEl ? yogurtEl.value : ''
+                yogurtModoSemanal: yogurtEl ? yogurtEl.value : '',
+                kumisModoSemanal:  kumisEl ? kumisEl.value : ''
             };
         }
 
@@ -2143,6 +2239,8 @@ document.addEventListener('keydown', function(e) {
                 if (lecheEl && cfg.lecheModoSemanal) lecheEl.value = cfg.lecheModoSemanal;
                 var yogurtEl = document.getElementById('yogurt-modo-semanal');
                 if (yogurtEl && cfg.yogurtModoSemanal) yogurtEl.value = cfg.yogurtModoSemanal;
+                var kumisEl = document.getElementById('kumis-modo-semanal');
+                if (kumisEl && cfg.kumisModoSemanal) kumisEl.value = cfg.kumisModoSemanal;
             }
             if (gramajesEntrega) {
                 Object.keys(gramajesEntrega).forEach(function(idRef) {
@@ -2513,6 +2611,7 @@ document.addEventListener('keydown', function(e) {
             if (f.fuente)    { var el = document.getElementById('tab-dir-fuente');    if (el) el.value = f.fuente; }
             if (f.lecheModo) { var el2 = document.getElementById('tab-dir-leche-modo'); if (el2) el2.value = f.lecheModo; }
             if (f.yogurtModo) { var el3 = document.getElementById('tab-dir-yogurt-modo'); if (el3) el3.value = f.yogurtModo; }
+            if (f.kumisModo) { var elK = document.getElementById('tab-dir-kumis-modo'); if (elK) elK.value = f.kumisModo; }
             if (f.lecheModo) {
                 var elS = document.getElementById('leche-modo-semanal'); if (elS) elS.value = f.lecheModo;
                 var elM = document.getElementById('leche-modo-mensual'); if (elM) elM.value = f.lecheModo;
@@ -2520,6 +2619,10 @@ document.addEventListener('keydown', function(e) {
             if (f.yogurtModo) {
                 var elYS = document.getElementById('yogurt-modo-semanal'); if (elYS) elYS.value = f.yogurtModo;
                 var elYM = document.getElementById('yogurt-modo-mensual'); if (elYM) elYM.value = f.yogurtModo;
+            }
+            if (f.kumisModo) {
+                var elKS = document.getElementById('kumis-modo-semanal'); if (elKS) elKS.value = f.kumisModo;
+                var elKM = document.getElementById('kumis-modo-mensual'); if (elKM) elKM.value = f.kumisModo;
             }
         }
 
@@ -2745,7 +2848,8 @@ document.addEventListener('keydown', function(e) {
                 ninos:     cs.cupos     || '',
                 dias:      Array.isArray(cs.dias) ? cs.dias : [],
                 lecheModoSemanal:  cs.lecheModo  || '',
-                yogurtModoSemanal: cs.yogurtModo || ''
+                yogurtModoSemanal: cs.yogurtModo || '',
+                kumisModoSemanal:  cs.kumisModo  || ''
             };
             var gramajesEntrega = {};
             if (snap.entregasSemanal) {
@@ -2788,6 +2892,7 @@ document.addEventListener('keydown', function(e) {
                 if (f.fuente)    { var el = document.getElementById('tab-dir-fuente');    if (el) el.value = f.fuente; }
                 if (f.lecheModo) { var el2 = document.getElementById('tab-dir-leche-modo'); if (el2) el2.value = f.lecheModo; }
                 if (f.yogurtModo) { var el3 = document.getElementById('tab-dir-yogurt-modo'); if (el3) el3.value = f.yogurtModo; }
+                if (f.kumisModo) { var elK = document.getElementById('tab-dir-kumis-modo'); if (elK) elK.value = f.kumisModo; }
                 // Sincronizar leche/yogurt también a los selectores de lista semanal y mensual
                 if (f.lecheModo) {
                     var elS = document.getElementById('leche-modo-semanal'); if (elS) elS.value = f.lecheModo;
@@ -2796,6 +2901,10 @@ document.addEventListener('keydown', function(e) {
                 if (f.yogurtModo) {
                     var elYS = document.getElementById('yogurt-modo-semanal'); if (elYS) elYS.value = f.yogurtModo;
                     var elYM = document.getElementById('yogurt-modo-mensual'); if (elYM) elYM.value = f.yogurtModo;
+                }
+                if (f.kumisModo) {
+                    var elKS = document.getElementById('kumis-modo-semanal'); if (elKS) elKS.value = f.kumisModo;
+                    var elKM = document.getElementById('kumis-modo-mensual'); if (elKM) elKM.value = f.kumisModo;
                 }
             }
             // Show context
@@ -3137,7 +3246,8 @@ document.addEventListener('keydown', function(e) {
             return {
                 fuente: document.getElementById('tab-dir-fuente').value || 'semanal',
                 lecheModo: document.getElementById('tab-dir-leche-modo').value || 'ml',
-                yogurtModo: document.getElementById('tab-dir-yogurt-modo') ? document.getElementById('tab-dir-yogurt-modo').value : 'und150'
+                yogurtModo: document.getElementById('tab-dir-yogurt-modo') ? document.getElementById('tab-dir-yogurt-modo').value : 'und150',
+                kumisModo: document.getElementById('tab-dir-kumis-modo') ? document.getElementById('tab-dir-kumis-modo').value : 'und150'
             };
         }
 
@@ -3145,7 +3255,7 @@ document.addEventListener('keydown', function(e) {
             var uds = directorioUDS[idx];
             var fp = tabGetFuenteParams();
             var coberturaUDS = uds.cobertura > 0 ? uds.cobertura : null;
-            var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo);
+            var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
             if (items.length === 0) { showToast('No hay productos en la lista. Genere primero la lista.','warning'); return; }
             var fijos = tabGetParamsFijos();
             var params = Object.assign({}, fijos, uds, {observaciones:'', recibeNombre: uds.responsable||'', recibeDoc: uds.documentoId||''});
@@ -3155,14 +3265,14 @@ document.addEventListener('keydown', function(e) {
         async function tabGenerarTodasLasActas() {
             if (directorioUDS.length === 0) { showToast('Directorio vacío','warning'); return; }
             var fp = tabGetFuenteParams();
-            var itemsTest = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo);
+            var itemsTest = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
             if (itemsTest.length === 0) { showToast('No hay productos. Genere primero la lista ' + fp.fuente + '.','warning'); return; }
             var fijos = tabGetParamsFijos();
             showToast('Generando ' + directorioUDS.length + ' actas...', 'success');
             for (var i=0; i<directorioUDS.length; i++) {
                 var uds = directorioUDS[i];
                 var coberturaUDS = uds.cobertura > 0 ? uds.cobertura : null;
-                var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo);
+                var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
                 var params = Object.assign({}, fijos, uds, {observaciones:'', recibeNombre: uds.responsable||'', recibeDoc: uds.documentoId||''});
                 try {
                     await generarActaExcelXML(items, params, null);
@@ -3179,7 +3289,7 @@ document.addEventListener('keydown', function(e) {
         async function tabGenerarDirectorioUnificado() {
             if (directorioUDS.length === 0) { showToast('Directorio vacío','warning'); return; }
             var fp = tabGetFuenteParams();
-            var itemsTest = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo);
+            var itemsTest = obtenerItemsActa(fp.fuente, null, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
             if (itemsTest.length === 0) { showToast('No hay productos. Genere primero la lista ' + fp.fuente + '.','warning'); return; }
             var fijos = tabGetParamsFijos();
             showToast('Unificando ' + directorioUDS.length + ' actas en un solo archivo...', 'success');
@@ -3188,7 +3298,7 @@ document.addEventListener('keydown', function(e) {
             for (var i = 0; i < directorioUDS.length; i++) {
                 var uds = directorioUDS[i];
                 var coberturaUDS = uds.cobertura > 0 ? uds.cobertura : null;
-                var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo);
+                var items = obtenerItemsActa(fp.fuente, coberturaUDS, fp.lecheModo, fp.yogurtModo, fp.kumisModo);
                 var params = Object.assign({}, fijos, uds, {observaciones:'', recibeNombre: uds.responsable||'', recibeDoc: uds.documentoId||''});
                 listaUDS.push({ items: items, params: params });
             }
@@ -3214,7 +3324,8 @@ document.addEventListener('keydown', function(e) {
                 'tab-dir-entrega-nit': 'dir-entrega-nit',
                 'tab-dir-fuente': 'dir-fuente',
                 'tab-dir-leche-modo': 'dir-leche-modo',
-                'tab-dir-yogurt-modo': 'dir-yogurt-modo'
+                'tab-dir-yogurt-modo': 'dir-yogurt-modo',
+                'tab-dir-kumis-modo': 'dir-kumis-modo'
             };
             Object.keys(map).forEach(function(tabId) {
                 var tabEl = document.getElementById(tabId);
@@ -3238,7 +3349,8 @@ document.addEventListener('keydown', function(e) {
                 'dir-entrega-nit': 'tab-dir-entrega-nit',
                 'dir-fuente': 'tab-dir-fuente',
                 'dir-leche-modo': 'tab-dir-leche-modo',
-                'dir-yogurt-modo': 'tab-dir-yogurt-modo'
+                'dir-yogurt-modo': 'tab-dir-yogurt-modo',
+                'dir-kumis-modo': 'tab-dir-kumis-modo'
             };
             Object.keys(map).forEach(function(panelId) {
                 var panelEl = document.getElementById(panelId);
@@ -3294,7 +3406,9 @@ document.addEventListener('keydown', function(e) {
                     ['Entidad', f.entregaEntidad || ''],
                     ['NIT', f.entregaNit || ''],
                     ['Fuente', f.fuente || ''],
-                    ['Modo Leche', f.lecheModo || '']
+                    ['Modo Leche', f.lecheModo || ''],
+                    ['Modo Yogurt', f.yogurtModo || ''],
+                    ['Modo Kumis', f.kumisModo || '']
                 ];
                 var wsFixed = XLSX.utils.aoa_to_sheet(fixedRows);
                 wsFixed['!cols'] = [{wch:25},{wch:40}];
@@ -3328,6 +3442,7 @@ document.addEventListener('keydown', function(e) {
                     rows.push(['Nombre', ff.entregaNombre||'', 'Documento', ff.entregaDoc||'']);
                     rows.push(['Entidad', ff.entregaEntidad||'', 'NIT', ff.entregaNit||'']);
                     rows.push(['Fuente', ff.fuente||'', 'Modo Leche', ff.lecheModo||'']);
+                    rows.push(['Modo Yogurt', ff.yogurtModo||'', 'Modo Kumis', ff.kumisModo||'']);
                 }
                 // Configuración de generación del listado semanal (regional/modalidad/
                 // operador de la app, semana, niños, días) — para poder retomar el
@@ -3343,6 +3458,7 @@ document.addEventListener('keydown', function(e) {
                     rows.push(['Versión Minuta', (d.versionMinuta || cs.versionMinuta || 'v1'), '', '']);
                     rows.push(['Niños', cs.ninos||'', 'Días', (cs.dias||[]).join(',')]);
                     rows.push(['Modo Leche Semanal', cs.lecheModoSemanal||'', 'Modo Yogurt Semanal', cs.yogurtModoSemanal||'']);
+                    rows.push(['Modo Kumis Semanal', cs.kumisModoSemanal||'', '', '']);
                 }
                 // Gramajes digitados en la columna "Entrega" del listado semanal,
                 // guardados como JSON para restaurarlos tal cual al reimportar.
@@ -3391,7 +3507,8 @@ document.addEventListener('keydown', function(e) {
                             'Municipio': 'municipio', 'Fecha Solicitud': 'fechaSolicitud',
                             'Nombre': 'entregaNombre', 'Documento': 'entregaDoc',
                             'Entidad': 'entregaEntidad', 'NIT': 'entregaNit',
-                            'Fuente': 'fuente', 'Modo Leche': 'lecheModo'
+                            'Fuente': 'fuente', 'Modo Leche': 'lecheModo',
+                            'Modo Yogurt': 'yogurtModo', 'Modo Kumis': 'kumisModo'
                         };
                         rowsF.forEach(function(row) {
                             if (row[0] && fieldMap[row[0]]) datosFijosGlobal[fieldMap[row[0]]] = String(row[1]||'');
@@ -3450,7 +3567,8 @@ document.addEventListener('keydown', function(e) {
                                 var fixedFieldMap = {
                                     'Regional':'regional','Centro Zonal':'centrozonal','Modalidad':'modalidad','Servicio':'servicio',
                                     'Municipio':'municipio','Fecha Solicitud':'fechaSolicitud','Nombre':'entregaNombre',
-                                    'Documento':'entregaDoc','Entidad':'entregaEntidad','NIT':'entregaNit','Fuente':'fuente','Modo Leche':'lecheModo'
+                                    'Documento':'entregaDoc','Entidad':'entregaEntidad','NIT':'entregaNit','Fuente':'fuente','Modo Leche':'lecheModo',
+                                    'Modo Yogurt':'yogurtModo','Modo Kumis':'kumisModo'
                                 };
                                 if (col0 && fixedFieldMap[col0]) datosFijosDir[fixedFieldMap[col0]] = String(row[1]||'');
                                 if (row[2] && fixedFieldMap[String(row[2]).trim()]) datosFijosDir[fixedFieldMap[String(row[2]).trim()]] = String(row[3]||'');
@@ -3461,6 +3579,7 @@ document.addEventListener('keydown', function(e) {
                                     'Centro Zonal App':'regional', 'Regional App':'regional', 'Modalidad App':'modalidad', 'Operador':'operador',
                                     'Semana':'semana', 'Niños':'ninos', 'Días':'dias',
                                     'Modo Leche Semanal':'lecheModoSemanal', 'Modo Yogurt Semanal':'yogurtModoSemanal',
+                                    'Modo Kumis Semanal':'kumisModoSemanal',
                                     'Versión Minuta':'versionMinuta'
                                 };
                                 var _aplicarCfg = function(lbl, val) {

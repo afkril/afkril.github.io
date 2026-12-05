@@ -113,7 +113,7 @@
 					'Unidad': item.u,
 					'Cantidad x Niño': item.qIndividual.toFixed(2),
 					'Cantidad Total': item.qTotal.toFixed(2),
-					'Sugerido (Comercial)': (name.toLowerCase().trim()==='leche' ? formatLecheConModo(item.qTotal, (document.getElementById('leche-modo-semanal')||{}).value||'ml') : (name.toLowerCase().trim()==='yogurt' ? formatYogurtConModo(item.qTotal, (document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal, item.u, name))),
+					'Sugerido (Comercial)': (name.toLowerCase().trim()==='leche' ? formatLecheConModo(item.qTotal, (document.getElementById('leche-modo-semanal')||{}).value||'ml') : (name.toLowerCase().trim()==='yogurt' ? formatYogurtConModo(item.qTotal, (document.getElementById('yogurt-modo-semanal')||{}).value||'und150') : (name.toLowerCase().trim()==='kumis' ? formatKumisConModo(item.qTotal, (document.getElementById('kumis-modo-semanal')||{}).value||'und150') : redondearComercial(item.qTotal, item.u, name)))),
 					'Entrega': valorEntrega
 				};
 			});

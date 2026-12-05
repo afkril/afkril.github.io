@@ -89,6 +89,7 @@
                 filters: Array.from(activeFilters),
                 lecheModo: (document.getElementById('leche-modo-semanal') || {}).value || 'ml',
                 yogurtModo: (document.getElementById('yogurt-modo-semanal') || {}).value || 'und150',
+                kumisModo: (document.getElementById('kumis-modo-semanal') || {}).value || 'und150',
                 data: currentData,
                 entregas: entregas
             };
@@ -115,6 +116,7 @@
                 filters: Array.from(monthlyActiveFilters),
                 lecheModo: (document.getElementById('leche-modo-mensual') || {}).value || 'ml',
                 yogurtModo: (document.getElementById('yogurt-modo-mensual') || {}).value || 'und150',
+                kumisModo: (document.getElementById('kumis-modo-mensual') || {}).value || 'und150',
                 data: monthlyData
             };
             savedLists.unshift(lista);
@@ -198,6 +200,10 @@
 			if (l.yogurtModo) {
 				['yogurt-modo-semanal','yogurt-modo-mensual'].forEach(sid => { var el = document.getElementById(sid); if(el) el.value = l.yogurtModo; });
 				var elDY = document.getElementById('tab-dir-yogurt-modo'); if(elDY) elDY.value = l.yogurtModo;
+			}
+			if (l.kumisModo) {
+				['kumis-modo-semanal','kumis-modo-mensual'].forEach(sid => { var el = document.getElementById(sid); if(el) el.value = l.kumisModo; });
+				var elDK = document.getElementById('tab-dir-kumis-modo'); if(elDK) elDK.value = l.kumisModo;
 			}
 
 			if (l.tipo === 'mensual') {

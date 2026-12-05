@@ -1634,3 +1634,190 @@
 			font-size: 0.7rem;
 		}
 
+
+/* =====================================================================
+   V3.7 · SISTEMA DE DISENO (recomendacion A + D)
+   Temas por variables: Claro Institucional (base), Oscuro Pulido y
+   Calido Mercado. La densidad compacta se suma a cualquier tema.
+   Estas reglas van al final y ganan a los bloques :root/[data-theme]
+   del inicio del archivo. Nada de la logica cambia, solo presentacion.
+   ===================================================================== */
+
+/* --- A · Claro Institucional (por defecto) --- */
+body[data-theme="light"] {
+    --primary-neiva: #1d4ed8;
+    --primary-gaitana: #047857;
+    --bg-dark: #f4f7fb;
+    --bg-card: #ffffff;
+    --bg-hover: #eaf0f7;
+    --text-primary: #0e1e33;
+    --text-secondary: #5a6b84;
+    --border: #d7e0ec;
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+    --shadow: 0 10px 30px -12px rgba(14, 30, 51, 0.18);
+    --pattern-opacity: 0.04;
+    --accent: #1d4ed8;
+    --accent-soft: rgba(29, 78, 216, 0.08);
+    --radius: 0.75rem;
+}
+
+/* --- B · Oscuro Pulido (segundo tema) --- */
+body[data-theme="dark"] {
+    --primary-neiva: #5b8def;
+    --primary-gaitana: #34d399;
+    --bg-dark: #0b1220;
+    --bg-card: #141f36;
+    --bg-hover: #1c2c4a;
+    --text-primary: #edf1f8;
+    --text-secondary: #9aa9c2;
+    --border: #263650;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    --pattern-opacity: 0.03;
+    --accent: #d9a441;
+    --accent-soft: rgba(217, 164, 65, 0.12);
+    --radius: 0.75rem;
+}
+
+/* --- C · Calido Mercado --- */
+body[data-theme="warm"] {
+    --primary-neiva: #c2410c;
+    --primary-gaitana: #4d7c0f;
+    --bg-dark: #faf5ec;
+    --bg-card: #fffdf7;
+    --bg-hover: #f3ead9;
+    --text-primary: #33261a;
+    --text-secondary: #7a6a58;
+    --border: #e5d9c3;
+    --success: #4d7c0f;
+    --warning: #b45309;
+    --danger: #b91c1c;
+    --shadow: 0 10px 30px -12px rgba(51, 38, 26, 0.20);
+    --pattern-opacity: 0.04;
+    --accent: #c2410c;
+    --accent-soft: rgba(194, 65, 12, 0.08);
+    --radius: 0.9rem;
+}
+
+/* Jerarquia: la accion principal manda, el resto acompana */
+.btn-generar {
+    padding: 0.65rem 1.4rem !important;
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    border-radius: var(--radius) !important;
+    box-shadow: 0 6px 16px -6px var(--accent-soft), 0 2px 6px rgba(0,0,0,0.12);
+    white-space: nowrap;
+}
+.btn-generar:hover { filter: brightness(1.07); }
+
+/* Tarjeta unica de configuracion de la lista */
+.config-card-titulo {
+    display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap;
+    font-size: 0.8rem; font-weight: 700; color: var(--text-primary);
+    margin-bottom: 0.6rem;
+}
+.config-card-titulo span { font-weight: 400; font-size: 0.72rem; color: var(--text-secondary); }
+.config-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+/* Resumen fijo de la lista semanal (mejora 2) */
+.resumen-semanal {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 0.5rem 0.75rem; margin: 0.75rem 0;
+}
+.resumen-semanal .rs-item {
+    display: flex; align-items: baseline; gap: 0.3rem;
+    font-size: 0.78rem; color: var(--text-secondary);
+    background: var(--bg-hover); border-radius: 999px; padding: 0.25rem 0.65rem;
+}
+.resumen-semanal .rs-item b { color: var(--text-primary); font-size: 0.85rem; }
+.resumen-semanal .rs-item.rs-alerta b { color: var(--warning); }
+.resumen-semanal .rs-item.rs-ok b { color: var(--success); }
+
+/* Entrega con su unidad visible (mejora 3) */
+.entrega-wrap { display: inline-flex; align-items: center; gap: 0.3rem; }
+.entrega-wrap .input-entrega { width: 90px; }
+.entrega-unidad {
+    font-size: 0.68rem; font-weight: 700; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid var(--border);
+    border-radius: 999px; padding: 0.15rem 0.45rem; white-space: nowrap;
+}
+
+/* Colores por categoria, consistentes en tabla y filtros */
+.badge-granos { background: #d97706; }
+.badge-proteinas { background: #e11d48; }
+.badge-lacteos { background: #2563eb; }
+.badge-verduras { background: #059669; }
+.badge-frutas { background: #ea580c; }
+.badge-panaderia { background: #92400e; }
+.category-card.cat-granos.active { border-color: #d97706; }
+.category-card.cat-proteinas.active { border-color: #e11d48; }
+.category-card.cat-lacteos.active { border-color: #2563eb; }
+.category-card.cat-verduras.active { border-color: #059669; }
+.category-card.cat-frutas.active { border-color: #ea580c; }
+.category-card.cat-panaderia.active { border-color: #92400e; }
+
+/* Selector de tema y densidad en el sidebar */
+.tema-section { padding: 0.75rem; border-top: 1px solid var(--border); }
+.tema-section .tema-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); display: block; margin-bottom: 0.45rem; }
+.tema-picker { display: flex; gap: 0.35rem; }
+.tema-btn {
+    flex: 1; padding: 0.35rem 0.2rem; font-size: 0.68rem; font-weight: 600;
+    font-family: inherit; cursor: pointer; text-align: center;
+    color: var(--text-secondary); background: var(--bg-hover);
+    border: 1px solid var(--border); border-radius: 0.5rem;
+}
+.tema-btn.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+.densidad-btn {
+    width: 100%; margin-top: 0.45rem; padding: 0.35rem; font-size: 0.68rem; font-weight: 600;
+    font-family: inherit; cursor: pointer; color: var(--text-secondary);
+    background: transparent; border: 1px dashed var(--border); border-radius: 0.5rem;
+}
+.densidad-btn:hover { color: var(--text-primary); border-style: solid; }
+
+/* --- D · Densidad compacta (se suma a cualquier tema) --- */
+body[data-density="compact"] .config-panel { padding: 0.5rem 0.75rem; }
+body[data-density="compact"] .config-row { gap: 0.5rem; }
+body[data-density="compact"] .table-container td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+body[data-density="compact"] .table-container th { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+body[data-density="compact"] .category-card { padding: 0.45rem 0.3rem; }
+body[data-density="compact"] .nav-item { padding: 0.45rem 0.6rem; }
+body[data-density="compact"] .resumen-semanal { padding: 0.35rem 0.6rem; }
+
+/* Navegacion inferior en celular */
+.bottom-nav {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+    background: var(--bg-card); border-top: 1px solid var(--border);
+    padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px -10px rgba(0,0,0,0.25);
+}
+.bottom-nav button {
+    flex: 1; background: none; border: none; font-family: inherit; cursor: pointer;
+    color: var(--text-secondary); font-size: 0.65rem; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+    padding: 0.3rem 0;
+}
+.bottom-nav button.active { color: var(--accent); }
+.bottom-nav button .bn-icon { font-size: 1.15rem; line-height: 1; }
+@media (max-width: 768px) {
+    .bottom-nav { display: flex; }
+    .main-content { padding-bottom: 4.5rem; }
+    .resumen-semanal { top: 52px; }
+}
+
+/* Accesibilidad: foco siempre visible, y sin zoom en iOS al tocar un campo */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+    .form-input, .form-select, .input-entrega { font-size: 16px; }
+}

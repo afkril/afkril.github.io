@@ -190,7 +190,7 @@
                 const totalSugDisplay = sumarYFormatearSugeridos(sugeridosSemana, item.u, name);
                 
                 tbodyHtml += `<td class="total-suggested">${totalSugDisplay}</td>
-                             <td class="total-entrega" id="total-entrega-${idBase}">${totalEntrega > 0 ? totalEntrega.toFixed(1) + ' ' + item.u : '-'}</td>
+                             <td class="total-entrega" id="total-entrega-${idBase}">${formatearTotalEntregaMensual(totalEntrega, name, item.u)}</td>
                              <td class="no-print" style="text-align:center;"><button class="detail-btn" onclick="abrirDetalleProducto('${nameEscaped}')">🔍</button></td></tr>`;
             });
             
@@ -218,6 +218,15 @@
                     return acc + (m ? parseFloat(m[1]) : 0);
                 }, 0);
                 return Math.round(total) + ' bolsa(s) 900ml';
+            }
+
+            // LITROS en "L" (leche/yogurt/kumis en modo litros: "8 L", "2 L")
+            if (/^\d+(?:\.\d+)?\s*L$/i.test(muestra)) {
+                var totalL = activos.reduce(function(acc, s) {
+                    var m = s.match(/^(\d+(?:\.\d+)?)\s*L/i);
+                    return acc + (m ? parseFloat(m[1]) : 0);
+                }, 0);
+                return Math.round(totalL) + ' L';
             }
 
             // LITROS (aceite, leche en litros)
@@ -330,14 +339,42 @@
 				if (cantidad < 250) return "1 Ud";
 				return Math.ceil(cantidad / 250) + " Ud";
 			}
-			if (uNorm !== 'gr' && uNorm !== 'grs') return Math.round(cantidad) + ' ' + unidad;
-			// Yogurt: usar modo seleccionado
+			// Yogurt / Kumis: usar modo seleccionado. Este bloque va ANTES del
+			// retorno generico de abajo: antes quedaba como codigo muerto porque
+			// "und 150 cc" no es gr/grs y retornaba "13 und 150 cc" siempre,
+			// aunque el modo fuera Litros.
 			if (nombreProducto && nombreProducto.toLowerCase().trim() === 'yogurt') {
 				var modoY = (document.getElementById('yogurt-modo-mensual')||{}).value || 'und150';
 				return formatYogurtConModo(cantidad, modoY);
 			}
+			if (nombreProducto && nombreProducto.toLowerCase().trim() === 'kumis') {
+				var modoK = (document.getElementById('kumis-modo-mensual')||{}).value || 'und150';
+				return formatKumisConModo(cantidad, modoK);
+			}
+			if (uNorm !== 'gr' && uNorm !== 'grs') return Math.round(cantidad) + ' ' + unidad;
 			return redondearComercial(cantidad, unidad, nombreProducto);
 		}
+
+        // Total de entrega mensual (numero digitado sin unidad, en el modo activo)
+        // mostrado en el mismo formato del sugerido: leche en L/ml/bolsas,
+        // yogurt/kumis en L o und 150cc. Antes mostraba "7 ml" aunque fueran 7 L.
+        function formatearTotalEntregaMensual(totalCrudo, nombreProducto, unidad) {
+            if (!totalCrudo || totalCrudo <= 0) return '-';
+            var n = (nombreProducto || '').toLowerCase().trim();
+            if (n === 'leche') {
+                var modoL = (document.getElementById('leche-modo-mensual') || {}).value || 'ml';
+                return formatLecheConModo(entregaMensualABase(totalCrudo, true, modoL, false, 'und150', false, 'und150'), modoL);
+            }
+            if (n === 'yogurt') {
+                var modoY = (document.getElementById('yogurt-modo-mensual') || {}).value || 'und150';
+                return formatYogurtConModo(entregaMensualABase(totalCrudo, false, 'ml', true, modoY, false, 'und150'), modoY);
+            }
+            if (n === 'kumis') {
+                var modoK = (document.getElementById('kumis-modo-mensual') || {}).value || 'und150';
+                return formatKumisConModo(entregaMensualABase(totalCrudo, false, 'ml', false, 'und150', true, modoK), modoK);
+            }
+            return totalCrudo.toFixed(1) + ' ' + (unidad || '');
+        }
 
         function guardarEntregaMensual(idRef, valor, input) {
             // Guardar en localStorage
@@ -373,12 +410,11 @@
 			// Encontrar la celda de total (ultima td con clase total-entrega)
 			const celdaTotal = fila.querySelector('.total-entrega');
 			if (celdaTotal) {
-				// Obtener la unidad de la fila (de la columna UND.)
+				const nombreFila = (fila.querySelector('.pn-text') || {}).textContent || '';
 				const celdaUnd = fila.querySelector('td:nth-child(2) .amount-badge');
-				const unidad = celdaUnd ? celdaUnd.textContent : 'gr';
-				
+				const unidadFila = celdaUnd ? celdaUnd.textContent : 'gr';
 				if (tieneValores) {
-					celdaTotal.textContent = totalFila.toFixed(1) + ' ' + unidad;
+					celdaTotal.textContent = formatearTotalEntregaMensual(totalFila, nombreFila, unidadFila);
 				} else {
 					celdaTotal.textContent = '-';
 				}

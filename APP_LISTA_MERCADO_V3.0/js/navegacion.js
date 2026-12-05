@@ -24,6 +24,7 @@
             
             document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
             document.querySelector(`.nav-item[data-section="${section}"]`)?.classList.add('active');
+            document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.getAttribute('data-section') === section));
             document.getElementById('headerTitle').textContent = `${regionales[currentRegional].titulo} - ${getCurrentTitle()}`;
             // Resetear clases de vista
             document.body.classList.remove('view-monthly', 'view-calendar', 'view-editor');
@@ -144,11 +145,40 @@
             }
         }
 
+        /* V3.7: temas Claro Institucional / Oscuro Pulido / Calido Mercado + densidad */
+        const TEMAS_VALIDOS = ['light', 'dark', 'warm'];
+        function setTema(tema) {
+            if (!TEMAS_VALIDOS.includes(tema)) tema = 'light';
+            document.body.setAttribute('data-theme', tema);
+            localStorage.setItem('smartMenu_theme', tema);
+            actualizarTemaUI();
+        }
         function toggleTheme() {
-            const current = document.body.getAttribute('data-theme');
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.body.setAttribute('data-theme', next);
-            localStorage.setItem('smartMenu_theme', next);
+            const orden = ['light', 'dark', 'warm'];
+            const actual = document.body.getAttribute('data-theme') || 'light';
+            const sig = orden[(orden.indexOf(actual) + 1) % orden.length];
+            setTema(sig);
+        }
+        function setDensidad(densidad) {
+            const d = densidad === 'compact' ? 'compact' : 'comfortable';
+            document.body.setAttribute('data-density', d);
+            localStorage.setItem('smartMenu_densidad', d);
+            actualizarTemaUI();
+        }
+        function toggleDensidad() {
+            const actual = document.body.getAttribute('data-density') || 'comfortable';
+            setDensidad(actual === 'compact' ? 'comfortable' : 'compact');
+        }
+        function actualizarTemaUI() {
+            const tema = document.body.getAttribute('data-theme') || 'light';
+            document.querySelectorAll('#temaPicker .tema-btn').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-tema') === tema);
+            });
+            const btnD = document.getElementById('densidadBtn');
+            if (btnD) {
+                const compacta = (document.body.getAttribute('data-density') || 'comfortable') === 'compact';
+                btnD.textContent = compacta ? 'Vista: Compacta' : 'Vista: Cómoda';
+            }
         }
 
         function cambiarRegional(regional) {
