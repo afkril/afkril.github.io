@@ -1,0 +1,108 @@
+/* ===== ZAN 2.8 — MODOS DE VISTA A / B / C =====
+   A · Planilla Densa   B · Carril por Proveedor   C · Solo con Datos (por defecto)
+   Los tres modos comparten el mismo DOM y los mismos IDs de inputs
+   (fac- / cant- / val- / punit- / dias- / cupos- / pres- / dist-),
+   así que Guardar, Exportar, Resumen, Contabilidad y Validar Facturas
+   siguen funcionando igual en los tres. Solo cambia lo que se muestra. */
+
+/* --- Grid de Ajustes: ahora 3 modos --- */
+.vista-modos-grid { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 600px) { .vista-modos-grid { grid-template-columns: repeat(2, 1fr); } }
+.vista-grupo-label {
+    grid-column: 1 / -1;
+    font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text-dim); padding-top: 6px;
+}
+.vista-grupo-label:first-child { padding-top: 0; }
+
+.vista-modo-card .badge-defecto {
+    position: absolute; top: 6px; left: 8px;
+    font-size: 7px; font-weight: 800; letter-spacing: .4px;
+    background: var(--primary-gold); color: #000;
+    padding: 2px 6px; border-radius: 8px; text-transform: uppercase;
+}
+
+/* Previews de las 3 tarjetas de Ajustes */
+.preview-planilla { display: flex; flex-direction: column; gap: 2px; padding: 4px; }
+.preview-planilla .pv-fila { height: 7px; border-radius: 2px; background: rgba(255,255,255,.09); }
+.preview-planilla .pv-fila.con-dato { background: rgba(212,175,55,.45); }
+.preview-planilla .pv-grupo { height: 9px; border-radius: 3px; background: rgba(0,242,255,.18); border-left: 2px solid var(--accent-cyan); }
+
+.preview-carril { display: flex; gap: 3px; padding: 4px; }
+.preview-carril .pv-rail { width: 22%; display: flex; flex-direction: column; gap: 3px; }
+.preview-carril .pv-rail i { display: block; height: 12px; border-radius: 3px; background: rgba(255,255,255,.07); }
+.preview-carril .pv-rail i.act { background: var(--primary-gold); }
+.preview-carril .pv-panel { flex: 1; border-radius: 4px; background: rgba(212,175,55,.10); border: 1px solid rgba(212,175,55,.35); }
+
+.preview-solo { display: flex; flex-direction: column; gap: 3px; padding: 4px; }
+.preview-solo .pv-fila { height: 11px; border-radius: 3px; background: rgba(212,175,55,.35); border-left: 2px solid var(--primary-gold); }
+.preview-solo .pv-chip { align-self: flex-start; height: 10px; width: 46%; border-radius: 8px; background: rgba(0,242,255,.15); border: 1px dashed rgba(0,242,255,.5); }
+
+/* --- Controles propios de los modos (ocultos por defecto) --- */
+.carril-nav, .solo-toggle, .solo-agregar { display: none; }
+
+/* ================= A · PLANILLA DENSA ================= */
+body[data-view="planilla"] .semana-panel .provider-section { margin-bottom: 6px; }
+body[data-view="planilla"] .semana-panel .provider-header { padding: 5px 10px; font-size: 10px; }
+body[data-view="planilla"] .semana-panel .provider-content { padding: 4px; }
+body[data-view="planilla"] .semana-panel .product-table { border-spacing: 0 1px; }
+body[data-view="planilla"] .semana-panel .product-table th { padding: 3px 6px; }
+body[data-view="planilla"] .semana-panel .product-table td { padding: 1px 4px; }
+body[data-view="planilla"] .semana-panel .product-table input { padding: 3px 5px; font-size: 10px; }
+body[data-view="planilla"] .semana-panel .product-info { flex-direction: row; align-items: center; gap: 6px; }
+body[data-view="planilla"] .semana-panel .badge-sigla { display: none; }
+body[data-view="planilla"] .semana-panel .panel-header { margin-bottom: 8px; }
+
+/* ================= B · CARRIL POR PROVEEDOR ================= */
+body[data-view="carril"] .carril-nav {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    margin: 0 0 10px 0; padding: 8px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1px solid var(--border-subtle);
+}
+.carril-nav .carril-label { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; }
+.carril-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--border-color); background: var(--bg-card-solid);
+    color: var(--text-main); font-size: 10px; font-weight: 700;
+}
+.carril-btn .carril-dot { width: 8px; height: 8px; border-radius: 50%; }
+.carril-btn .carril-count { font-size: 9px; color: var(--text-dim); font-weight: 400; }
+.carril-btn.activo { border-color: var(--primary-gold); background: var(--primary-gold-subtle); color: var(--primary-gold); }
+.carril-btn.activo .carril-count { color: var(--text-main); }
+.carril-btn-siguiente {
+    margin-left: auto; padding: 6px 12px; border-radius: 16px; cursor: pointer;
+    border: none; background: var(--primary-gold); color: #000;
+    font-size: 10px; font-weight: 800;
+}
+body[data-view="carril"] .semana-panel .provider-section { display: none; }
+body[data-view="carril"] .semana-panel .provider-section.carril-activo { display: block; }
+
+/* ================= C · SOLO CON DATOS (por defecto) ================= */
+body[data-view="solo-datos"] .semana-panel tr.fila-vacia { display: none; }
+body[data-view="solo-datos"] .semana-panel .provider-section.prov-sin-datos .product-table { display: none; }
+body[data-view="solo-datos"] .semana-panel .provider-section.prov-sin-datos .provider-content { padding: 4px 8px 8px; }
+body[data-view="solo-datos"] .solo-toggle {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--border-color); background: var(--bg-subtle);
+    color: var(--text-dim); font-size: 9px; font-weight: 700; text-transform: uppercase;
+}
+body[data-view="solo-datos"] .solo-toggle.activo { color: var(--primary-gold); border-color: var(--primary-gold); }
+body[data-view="solo-datos"] .solo-agregar {
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    padding: 6px 2px 2px;
+}
+body[data-view="solo-datos"] .solo-agregar:empty { display: none; }
+.solo-agregar .solo-agregar-label { font-size: 9px; color: var(--text-dim); margin-right: 2px; }
+.solo-chip {
+    padding: 4px 9px; border-radius: 12px; cursor: pointer;
+    border: 1px dashed rgba(0,242,255,.55); background: rgba(0,242,255,.07);
+    color: var(--accent-cyan); font-size: 9px; font-weight: 600;
+}
+.solo-chip:hover { background: rgba(0,242,255,.18); }
+body[data-view="solo-datos"] .semana-panel .provider-section.prov-sin-datos .provider-header { opacity: .75; }
+
+/* En A y B las filas vacías se ven (A las muestra todas, B muestra las del proveedor activo) */
+body[data-view="planilla"] .semana-panel tr.fila-vacia,
+body[data-view="carril"] .semana-panel tr.fila-vacia { display: table-row; }

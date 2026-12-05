@@ -999,6 +999,7 @@
             } else {
                 actualizarResumen();
             }
+			if (typeof aplicarVistaActual === 'function') aplicarVistaActual();
 			if (!tutorialEnCurso) {
 				const sidebar = document.getElementById('sidebar');
 				if (window.innerWidth > 768) {
@@ -1097,6 +1098,7 @@
             const panelActivo = document.getElementById(`panel-${s}`);
             if (btnActivo) btnActivo.classList.add('active');
             if (panelActivo) panelActivo.classList.add('active');
+            if (typeof aplicarVistaActual === 'function') aplicarVistaActual();
         }
 
         function actualizarTabIndicadores(s) {
@@ -1187,6 +1189,7 @@
             actualizarTabIndicadores(s);
             // Debounce del resumen para evitar lag en inputs rápidos
             debounceInput('resumen-global', actualizarResumen, 200);
+            if (typeof onCalcularVista === 'function') onCalcularVista(s);
         }
 
         // ===== RESUMEN MEJORADO CON RACIONES =====

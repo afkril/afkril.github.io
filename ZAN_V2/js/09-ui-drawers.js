@@ -155,33 +155,26 @@
         // ================================================================
 
         // ===== MODO DE VISTA =====
-        let vistaActual = localStorage.getItem('zan_vista') || 'tabs';
+        let vistaActual = localStorage.getItem('zan_vista') || 'solo-datos';
 
         function setVistaMode(modo) {
+            if (['planilla','carril','solo-datos','tabs','cards','list','accordion'].indexOf(modo) === -1) modo = 'solo-datos';
             vistaActual = modo;
             localStorage.setItem('zan_vista', modo);
             applyVistaMode(modo);
             // Actualizar UI del modal
-            ['tabs','cards','list','accordion'].forEach(m => {
+            ['planilla','carril','solo-datos','tabs','cards','list','accordion'].forEach(m => {
                 const card = document.getElementById(`vista-card-${m}`);
                 if (card) card.classList.toggle('activo', m === modo);
             });
         }
 
         function applyVistaMode(modo) {
-            const body = document.body;
-            // Quitar todos los modos
-            body.removeAttribute('data-view');
-            if (modo !== 'tabs') {
-                body.setAttribute('data-view', modo);
-            }
-
-            // Para acordeón: configurar headers como toggles
-            if (modo === 'accordion') {
-                setupAccordionMode();
-            } else {
-                cleanupAccordionMode();
-            }
+            if (['planilla','carril','solo-datos','tabs','cards','list','accordion'].indexOf(modo) === -1) modo = 'solo-datos';
+            vistaActual = modo;
+            document.body.setAttribute('data-view', modo);
+            if (modo === 'accordion') setupAccordionMode();
+            else cleanupAccordionMode();
         }
 
         function setupAccordionMode() {
@@ -241,7 +234,7 @@
 
         // Inicializar vista al cargar
         (function initVista() {
-            const saved = localStorage.getItem('zan_vista') || 'tabs';
+            const saved = localStorage.getItem('zan_vista') || 'solo-datos';
             // Aplicar después de que el DOM esté listo
             window.addEventListener('DOMContentLoaded', () => {
                 applyVistaMode(saved);
@@ -310,7 +303,7 @@
             }
 
             // Restaurar vista
-            const savedVista = localStorage.getItem('zan_vista') || 'tabs';
+            const savedVista = localStorage.getItem('zan_vista') || 'solo-datos';
             applyVistaMode(savedVista);
             const vistaCard = document.getElementById(`vista-card-${savedVista}`);
             if (vistaCard) {

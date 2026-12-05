@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="css/09-temas-ajustes.css">
     <link rel="stylesheet" href="css/10-descuentos.css">
     <link rel="stylesheet" href="css/11-undo-blank.css">
+    <link rel="stylesheet" href="css/12-vistas-abc.css">
 </head>
 <body>
 
@@ -152,7 +153,7 @@
         <div class="sidebar-header">
             <img src="Logo/ZAN.png" alt="ZAN"
                  style="width:35px; height:auto; filter:drop-shadow(0 0 8px rgba(0,242,255,0.4));">
-            <span class="sidebar-title">|Tabla Valores v2.6</span>
+            <span class="sidebar-title">|Tabla Valores v2.9</span>
         </div>
 
         <div class="nav-section">
@@ -520,8 +521,50 @@
                 </div>
                 <div class="vista-modos-grid">
 
+                    <div class="vista-grupo-label">Modos nuevos</div>
+
+                    <!-- A · Planilla Densa -->
+                    <div class="vista-modo-card" id="vista-card-planilla" onclick="setVistaMode('planilla')">
+                        <div class="vista-modo-preview preview-planilla">
+                            <div class="pv-grupo"></div>
+                            <div class="pv-fila con-dato"></div>
+                            <div class="pv-fila"></div>
+                            <div class="pv-fila con-dato"></div>
+                            <div class="pv-grupo"></div>
+                            <div class="pv-fila"></div>
+                            <div class="pv-fila con-dato"></div>
+                        </div>
+                        <div class="vista-modo-nombre">A · Planilla densa</div>
+                        <div class="vista-modo-desc">Una tabla compacta, todo visible</div>
+                    </div>
+
+                    <!-- B · Carril por Proveedor -->
+                    <div class="vista-modo-card" id="vista-card-carril" onclick="setVistaMode('carril')">
+                        <div class="vista-modo-preview preview-carril">
+                            <div class="pv-rail"><i class="act"></i><i></i><i></i><i></i></div>
+                            <div class="pv-panel"></div>
+                        </div>
+                        <div class="vista-modo-nombre">B · Carril por proveedor</div>
+                        <div class="vista-modo-desc">Un proveedor a la vez</div>
+                    </div>
+
+                    <!-- C · Solo con Datos (por defecto) -->
+                    <div class="vista-modo-card activo" id="vista-card-solo-datos" onclick="setVistaMode('solo-datos')">
+                        <span class="badge-defecto">Por defecto</span>
+                        <div class="vista-modo-preview preview-solo">
+                            <div class="pv-fila"></div>
+                            <div class="pv-fila"></div>
+                            <div class="pv-chip"></div>
+                            <div class="pv-chip"></div>
+                        </div>
+                        <div class="vista-modo-nombre">C · Solo con datos</div>
+                        <div class="vista-modo-desc">Cero campos vacíos, se agrega lo que se usa</div>
+                    </div>
+
+                    <div class="vista-grupo-label">Modos clásicos</div>
+
                     <!-- Pestañas -->
-                    <div class="vista-modo-card activo" id="vista-card-tabs" onclick="setVistaMode('tabs')">
+                    <div class="vista-modo-card" id="vista-card-tabs" onclick="setVistaMode('tabs')">
                         <div class="vista-modo-preview preview-tabs">
                             <div class="preview-tabs-nav">
                                 <div class="preview-tab act"></div>
@@ -976,6 +1019,7 @@
     <script src="js/09-ui-drawers.js"></script>
     <script src="js/10-descuentos.js"></script>
     <script src="js/11-undo-redo.js"></script>
+    <script src="js/12-vistas-abc.js"></script>
 
 </body>
 </html>
