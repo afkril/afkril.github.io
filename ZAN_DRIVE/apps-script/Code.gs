@@ -29,7 +29,7 @@ const USE_TABLE_CACHE = true;              // caché de lecturas de hojas (poner
 const CACHE_TTL = 900;                     // 15 min: tope de "antigüedad" si se edita la hoja a mano
 const CACHE_CHUNK = 90000;                 // CacheService guarda ~100 KB por clave
 const CACHE_MAX_CHUNKS = 40;
-const AUTO_NOMBRE_ARCHIVOS = true;         // nombra los archivos como unidad_tema_fecha
+const AUTO_NOMBRE_ARCHIVOS = true;         // nombra los archivos con el nombre corto del tema (v1.4.4)
 const AVISOS_KEEP = 10;                    // notificaciones que se conservan por unidad (leídas + sin leer)
 const TRASH_DAYS = 30;                     // días en papelera antes de purgar (purgarPapelera)
 const SCHEMA_VERSION = '7';                // sube este número si agregas columnas nuevas
@@ -1066,9 +1066,81 @@ function apiSetNoAplica(token, monthId, topicId, valor) {
 // ---------------------------------------------------------------------
 // CARGA / DESCARGA / ELIMINACIÓN DE ARCHIVOS (UNIDAD)
 // ---------------------------------------------------------------------
-function buildAutoName_(user, topic, ext, takenNames) {
-  const stamp = Utilities.formatDate(new Date(), tz_(), 'yyyyMMdd');
-  const base = slug_(user.nombreUnidad, 30) + '_' + slug_(topic.nombre, 40) + '_' + stamp;
+// ---------------------------------------------------------------------
+// NOMBRES CORTOS DE ARCHIVO (v1.4.4)
+// El nombre guardado de un documento es el nombre corto de su tema:
+// se quitan conectores (de, la, los...) y las palabras largas de la lista
+// se abrevian (formato -> form, socialización -> soc, capacitación -> cap...).
+// La UDS ya no va en el nombre del archivo: vive en la carpeta de la unidad.
+// ¡Mantener sincronizado con shortTopicName() en admin.html!
+// ---------------------------------------------------------------------
+// Claves sin tildes y en minúsculas -> forma corta (también en minúsculas).
+const SHORT_WORDS_ = {
+  formato: 'form', formatos: 'form', socializacion: 'soc', socializaciones: 'soc', social: 'soc',
+  capacitacion: 'cap', capacitaciones: 'cap', formacion: 'formac', formaciones: 'formac',
+  desarrollo: 'des', elaboracion: 'elab', elaboraciones: 'elab', actas: 'acta',
+  entrega: 'entr', entregas: 'entr', informe: 'inf', informes: 'inf', registro: 'reg', registros: 'reg',
+  asistencia: 'asist', asistencias: 'asist', nutricional: 'nutr', nutricionales: 'nutr', nutricion: 'nutr',
+  seguimiento: 'seguim', seguimientos: 'seguim', seguridad: 'seg', evaluacion: 'eval', evaluaciones: 'eval',
+  planeacion: 'plan', ejecucion: 'ejec', verificacion: 'verif', documento: 'doc', documentos: 'doc',
+  certificado: 'cert', certificados: 'cert', constancia: 'const', constancias: 'const',
+  listado: 'list', listados: 'list', minuta: 'min', minutas: 'min', contrato: 'cont', contratos: 'cont',
+  mensual: 'mens', mensuales: 'mens', semanal: 'sem', semanales: 'sem',
+  familiar: 'fam', familiares: 'fam', familia: 'fam', familias: 'fam',
+  comunitario: 'com', comunitaria: 'com', comunitarios: 'com', comunitarias: 'com',
+  prevencion: 'prev', proteccion: 'prot', pedagogico: 'ped', pedagogica: 'ped',
+  psicologico: 'psic', psicologica: 'psic', administrativo: 'adm', administrativa: 'adm',
+  financiero: 'fin', financiera: 'fin', alimentacion: 'alim', alimento: 'alim', alimentos: 'alim',
+  complementacion: 'compl',
+  vacunacion: 'vac', crecimiento: 'crec', valoracion: 'val', atencion: 'aten', atenciones: 'aten',
+  beneficiario: 'benef', beneficiarios: 'benef', cobertura: 'cob', focalizacion: 'focal',
+  caracterizacion: 'caract', reunion: 'reun', reuniones: 'reun', taller: 'tall', talleres: 'tall',
+  jornada: 'jorn', jornadas: 'jorn', cronograma: 'cron', evidencia: 'evid', evidencias: 'evid',
+  soporte: 'sop', soportes: 'sop', autorizacion: 'aut', consentimiento: 'consent', historia: 'hist',
+  clinica: 'clin', odontologico: 'odont', desparasitacion: 'despar', suplementacion: 'supl',
+  tamizaje: 'tam', antropometrico: 'antrop', presupuesto: 'presup', radicado: 'rad',
+  correspondencia: 'corresp', circular: 'circ', circulares: 'circ', resolucion: 'resol',
+  acuerdo: 'acuer', convenio: 'conv', operador: 'oper', supervision: 'superv', interventoria: 'interv',
+  liquidacion: 'liq', reintegro: 'reint', devolucion: 'devol', facturacion: 'fact', factura: 'fact',
+  facturas: 'fact', cuenta: 'cta', cuentas: 'cta', pagos: 'pago', nomina: 'nom', programa: 'prog',
+  proyecto: 'proy', actividad: 'act', actividades: 'act', encuentro: 'enc', revision: 'rev',
+  reporte: 'rep', consolidado: 'consol', actualizacion: 'actual', version: 'ver', anexo: 'anex',
+  anexos: 'anex', fotografia: 'foto', fotografias: 'foto', imagen: 'img', presentacion: 'present',
+  sensibilizacion: 'sensib', inicial: 'inic', primaria: 'prim', primera: 'prim', infancia: 'infan',
+  bienestar: 'bien', hogares: 'hogar', madres: 'madre', ninos: 'nino', ninas: 'nina',
+  educativo: 'educ', educativa: 'educ'
+};
+const SHORT_STOPWORDS_ = {
+  de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, en: 1, y: 1, o: 1, u: 1, a: 1, con: 1,
+  para: 1, por: 1, su: 1, sus: 1, al: 1, lo: 1, le: 1, se: 1, un: 1, una: 1, unos: 1,
+  unas: 1, que: 1, es: 1, son: 1
+};
+
+function shortTitleCase_(w) {
+  if (/^[A-Z0-9]{2,6}$/.test(w)) return w; // siglas como ICBF, F30
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
+// «Acta de apertura de buzón» -> «Acta Apertura Buzón»; «Formato de socialización» -> «Form Soc».
+function shortTopicName_(topicName) {
+  const words = String(topicName || '').split(/[^A-Za-zÀ-ÿ0-9]+/).filter(function (x) { return !!x; });
+  const out = [];
+  words.forEach(function (w) {
+    const key = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (SHORT_STOPWORDS_[key]) return;
+    out.push(shortTitleCase_(SHORT_WORDS_[key] || w));
+  });
+  let name = out.join(' ').replace(/\s+/g, ' ').trim();
+  if (!name) name = 'Documento';
+  if (name.length > 40) {
+    const cut = name.slice(0, 40), sp = cut.lastIndexOf(' ');
+    name = (sp > 10 ? cut.slice(0, sp) : cut).trim();
+  }
+  return name;
+}
+
+function buildAutoName_(topic, ext, takenNames) {
+  const base = shortTopicName_(topic.nombre);
   let name = base + '.' + ext, n = 1;
   const taken = {};
   takenNames.forEach(function (x) { taken[String(x).toLowerCase()] = true; });
@@ -1109,7 +1181,7 @@ function apiUploadFile(token, monthId, topicId, fileObj) {
   const takenNames = rows_(SHEET_NAMES.UPLOADS)
     .filter(function (u) { return u.userId === user.id && u.topicId === topic.id; })
     .map(function (u) { return u.originalName; });
-  const finalName = AUTO_NOMBRE_ARCHIVOS ? buildAutoName_(user, topic, ext, takenNames) : String(fileObj.fileName);
+  const finalName = AUTO_NOMBRE_ARCHIVOS ? buildAutoName_(topic, ext, takenNames) : String(fileObj.fileName);
 
   const bytes = Utilities.base64Decode(fileObj.base64Data);
   const blob = Utilities.newBlob(bytes, fileObj.mimeType || 'application/octet-stream', finalName);

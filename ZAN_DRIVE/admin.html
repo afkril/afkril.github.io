@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=1.4.2">
+  <link rel="stylesheet" href="css/styles.css?v=1.4.4">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body class="admin-page">
@@ -199,6 +199,15 @@
         </div>
 
         <p class="zip-note">El paquete ZIP incluye la matriz (CSV) y, por cada unidad del filtro actual, su carpeta «Nombre (código)» con sus temas, los archivos cargados y un RESUMEN.txt con las carpetas vacías y las que no aplican.</p>
+
+        <div class="filters-bar" style="margin-bottom:6px;">
+          <div class="field" style="min-width:280px;"><label>Tema a descargar</label><select id="temaSelect" style="max-width:340px;"></select></div>
+          <button class="btn btn-primary btn-sm" id="btnZipTema" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 11l5 5 5-5"/><path d="M4 19h16"/></svg>
+            Descargar tema (ZIP)
+          </button>
+        </div>
+        <p class="zip-note">Descarga solo el tema elegido, organizado como «Tema / NombreUDS_códigoUDS / archivos», con un RESUMEN_TEMA.txt por contrato. Los archivos bajan con el nombre corto del tema (p. ej. «Acta Apertura Buzón.pdf»); el resumen muestra el nombre original de cada uno. Usa el Mes y el Contrato de los filtros de arriba; con «Todos los contratos» se descarga un ZIP independiente por contrato.</p>
         <div class="kpi-grid" id="reportKpis"></div>
         <div id="reportList"></div>
       </div>
@@ -453,9 +462,9 @@
   </div>
   <div id="printArea"></div>
 
-  <script src="js/version.js?v=1.4.2"></script>
-  <script src="js/config.js?v=1.4.2"></script>
-  <script src="js/common.js?v=1.4.2"></script>
+  <script src="js/version.js?v=1.4.4"></script>
+  <script src="js/config.js?v=1.4.4"></script>
+  <script src="js/common.js?v=1.4.4"></script>
   <script>
     const alertEl = document.getElementById('alert');
     let token = localStorage.getItem('adminToken');
@@ -858,6 +867,7 @@
       document.getElementById('btnExportCsv').addEventListener('click', exportReportCsv);
       document.getElementById('btnPrintReport').addEventListener('click', printReport);
       document.getElementById('btnZip').addEventListener('click', downloadFullPackage);
+      document.getElementById('btnZipTema').addEventListener('click', downloadTemaPackage);
       document.getElementById('zipCancel').addEventListener('click', function () { if (zipState) zipState.cancel = true; });
       document.getElementById('btnMatrixCsv').addEventListener('click', exportMatrixXlsx);
       document.getElementById('btnMatrixFull').addEventListener('click', openMatrixFull);
@@ -2849,8 +2859,16 @@
       return base;
     }
 
+    function fillTemaSelect() {
+      const sel = document.getElementById('temaSelect');
+      if (!sel || !currentReport || !currentReport.topics.length) return;
+      fillSelect('temaSelect', currentReport.topics.map(function (t) { return { value: t.id, label: t.nombre }; }), false);
+      if (!sel.value) sel.value = currentReport.topics[0].id;
+    }
+
     function renderReport() {
       if (!currentReport) return;
+      fillTemaSelect();
       const base = getReportBaseRows();
       const filtered = getReportFilteredRows();
       const completos = base.filter(function (r) { return r.completo; }).length;
@@ -3172,6 +3190,290 @@
         showAlert(alertEl, 'No se pudo generar el ZIP: ' + err.message);
       }
       zipState = null;
+    }
+
+    // ---------------- DESCARGA POR TEMA (ZIP) ----------------
+    // Un ZIP por contrato con un solo tema: «Tema / NombreUDS_códigoUDS / archivos».
+    // Reutiliza el reporte ya cargado (mes y contrato de los filtros de Reportes),
+    // el escaneo de Drive y el modal de progreso del paquete completo. No toca el backend.
+    function temaUnitFolderName(r) {
+      const codigo = r.codigoPlano || r.cedula;
+      return safeName(r.nombreUnidad + '_' + codigo, 100);
+    }
+
+    // Nombres cortos de archivo (v1.4.4): igual que shortTopicName_ en Code.gs.
+    // ¡Mantener sincronizado con SHORT_WORDS_ / SHORT_STOPWORDS_ de Code.gs!
+    const SHORT_WORDS = {
+  formato: 'form', formatos: 'form', socializacion: 'soc', socializaciones: 'soc', social: 'soc',
+  capacitacion: 'cap', capacitaciones: 'cap', formacion: 'formac', formaciones: 'formac',
+  desarrollo: 'des', elaboracion: 'elab', elaboraciones: 'elab', actas: 'acta',
+  entrega: 'entr', entregas: 'entr', informe: 'inf', informes: 'inf', registro: 'reg', registros: 'reg',
+  asistencia: 'asist', asistencias: 'asist', nutricional: 'nutr', nutricionales: 'nutr', nutricion: 'nutr',
+  seguimiento: 'seguim', seguimientos: 'seguim', seguridad: 'seg', evaluacion: 'eval', evaluaciones: 'eval',
+  planeacion: 'plan', ejecucion: 'ejec', verificacion: 'verif', documento: 'doc', documentos: 'doc',
+  certificado: 'cert', certificados: 'cert', constancia: 'const', constancias: 'const',
+  listado: 'list', listados: 'list', minuta: 'min', minutas: 'min', contrato: 'cont', contratos: 'cont',
+  mensual: 'mens', mensuales: 'mens', semanal: 'sem', semanales: 'sem',
+  familiar: 'fam', familiares: 'fam', familia: 'fam', familias: 'fam',
+  comunitario: 'com', comunitaria: 'com', comunitarios: 'com', comunitarias: 'com',
+  prevencion: 'prev', proteccion: 'prot', pedagogico: 'ped', pedagogica: 'ped',
+  psicologico: 'psic', psicologica: 'psic', administrativo: 'adm', administrativa: 'adm',
+  financiero: 'fin', financiera: 'fin', alimentacion: 'alim', alimento: 'alim', alimentos: 'alim',
+  complementacion: 'compl',
+  vacunacion: 'vac', crecimiento: 'crec', valoracion: 'val', atencion: 'aten', atenciones: 'aten',
+  beneficiario: 'benef', beneficiarios: 'benef', cobertura: 'cob', focalizacion: 'focal',
+  caracterizacion: 'caract', reunion: 'reun', reuniones: 'reun', taller: 'tall', talleres: 'tall',
+  jornada: 'jorn', jornadas: 'jorn', cronograma: 'cron', evidencia: 'evid', evidencias: 'evid',
+  soporte: 'sop', soportes: 'sop', autorizacion: 'aut', consentimiento: 'consent', historia: 'hist',
+  clinica: 'clin', odontologico: 'odont', desparasitacion: 'despar', suplementacion: 'supl',
+  tamizaje: 'tam', antropometrico: 'antrop', presupuesto: 'presup', radicado: 'rad',
+  correspondencia: 'corresp', circular: 'circ', circulares: 'circ', resolucion: 'resol',
+  acuerdo: 'acuer', convenio: 'conv', operador: 'oper', supervision: 'superv', interventoria: 'interv',
+  liquidacion: 'liq', reintegro: 'reint', devolucion: 'devol', facturacion: 'fact', factura: 'fact',
+  facturas: 'fact', cuenta: 'cta', cuentas: 'cta', pagos: 'pago', nomina: 'nom', programa: 'prog',
+  proyecto: 'proy', actividad: 'act', actividades: 'act', encuentro: 'enc', revision: 'rev',
+  reporte: 'rep', consolidado: 'consol', actualizacion: 'actual', version: 'ver', anexo: 'anex',
+  anexos: 'anex', fotografia: 'foto', fotografias: 'foto', imagen: 'img', presentacion: 'present',
+  sensibilizacion: 'sensib', inicial: 'inic', primaria: 'prim', primera: 'prim', infancia: 'infan',
+  bienestar: 'bien', hogares: 'hogar', madres: 'madre', ninos: 'nino', ninas: 'nina',
+  educativo: 'educ', educativa: 'educ'
+    };
+    const SHORT_STOPWORDS = {
+  de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, en: 1, y: 1, o: 1, u: 1, a: 1, con: 1,
+  para: 1, por: 1, su: 1, sus: 1, al: 1, lo: 1, le: 1, se: 1, un: 1, una: 1, unos: 1,
+  unas: 1, que: 1, es: 1, son: 1
+    };
+
+    function shortTitleCase(w) {
+      if (/^[A-Z0-9]{2,6}$/.test(w)) return w; // siglas como ICBF, F30
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }
+
+    // «Acta de apertura de buzón» -> «Acta Apertura Buzón»; «Formato de socialización» -> «Form Soc».
+    function shortTopicName(topicName) {
+      const words = String(topicName || '').split(/[^A-Za-zÀ-ÿ0-9]+/).filter(function (x) { return !!x; });
+      const out = [];
+      words.forEach(function (w) {
+        const key = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        if (SHORT_STOPWORDS[key]) return;
+        out.push(shortTitleCase(SHORT_WORDS[key] || w));
+      });
+      let name = out.join(' ').replace(/\s+/g, ' ').trim();
+      if (!name) name = 'Documento';
+      if (name.length > 40) {
+        const cut = name.slice(0, 40), sp = cut.lastIndexOf(' ');
+        name = (sp > 10 ? cut.slice(0, sp) : cut).trim();
+      }
+      return name;
+    }
+
+    function fileExt(name) {
+      const s = String(name || ''), i = s.lastIndexOf('.');
+      return (i > 0 && i < s.length - 1) ? s.slice(i + 1).toLowerCase() : '';
+    }
+
+    // Nombre corto único dentro de la carpeta de la unidad: «Acta Apertura Buzón.pdf»,
+    // «Acta Apertura Buzón (2).pdf» si ya existe otro con el mismo nombre.
+    function uniqueShortName(used, base, ext) {
+      let name = ext ? base + '.' + ext : base, n = 2;
+      while (used[name.toLowerCase()]) { name = ext ? base + ' (' + (n++) + ').' + ext : base + ' (' + (n++) + ')'; }
+      used[name.toLowerCase()] = true;
+      return name;
+    }
+
+    // Agrupa las filas del filtro actual por contrato, con el tema elegido ya localizado en cada fila.
+    function groupTemaRows(rows, temaId) {
+      const groups = {}, order = [];
+      rows.forEach(function (r) {
+        const key = r.contratoId || '';
+        if (!groups[key]) { groups[key] = { contratoId: key, contratoNombre: r.contratoNombre || 'Sin contrato', rows: [] }; order.push(key); }
+        const t = (r.temas || []).filter(function (x) { return x.id === temaId; })[0] || null;
+        groups[key].rows.push({ r: r, tema: t });
+      });
+      return order.map(function (k) { return groups[k]; });
+    }
+
+    function buildTemaSummaryTxt(tema, monthName, contratoNombre, items, totalFiles, shortByUser) {
+      const con = items.filter(function (it) { return it.tema && it.tema.files.length; });
+      const sin = items.filter(function (it) { return !it.tema || !it.tema.files.length; });
+      const L = [];
+      L.push('RESUMEN DE DESCARGA POR TEMA');
+      L.push('============================');
+      L.push('Mes: ' + monthName);
+      L.push('Tema: ' + tema.nombre);
+      L.push('Contrato: ' + contratoNombre);
+      L.push('Generado el: ' + formatDate(new Date().toISOString()));
+      L.push('');
+      L.push('Unidades con archivos en este tema: ' + con.length + ' · Archivos: ' + totalFiles + ' · Unidades sin archivos: ' + sin.length);
+      L.push('');
+      L.push('CON ARCHIVOS (' + con.length + ')');
+      if (!con.length) L.push('  (ninguna)');
+      con.forEach(function (it) {
+        L.push('  - ' + it.r.nombreUnidad + ' (' + (it.r.codigoPlano || it.r.cedula) + ') — ' + it.tema.files.length + (it.tema.files.length === 1 ? ' archivo' : ' archivos'));
+        it.tema.files.forEach(function (f, fi) {
+          const sh = shortByUser && (shortByUser[it.r.userId] || [])[fi];
+          L.push('      · ' + f.originalName + (sh && sh !== f.originalName ? ' → ' + sh : ''));
+        });
+      });
+      L.push('');
+      L.push('SIN ARCHIVOS EN ESTE TEMA (' + sin.length + ')');
+      if (!sin.length) L.push('  (ninguna)');
+      sin.forEach(function (it) {
+        const motivo = !it.tema ? 'tema no presente' : (ESTADO[it.tema.estado] || ESTADO.vacio).label + (it.tema.noAplica ? ' (no aplica este mes)' : '');
+        L.push('  - ' + it.r.nombreUnidad + ' (' + (it.r.codigoPlano || it.r.cedula) + ') — ' + motivo);
+      });
+      L.push('');
+      return '\uFEFF' + L.join('\r\n');
+    }
+
+    async function downloadTemaPackage() {
+      hideAlert(alertEl);
+      if (!currentReport) { showAlert(alertEl, 'Aún no se ha cargado el reporte. Espera un momento e intenta de nuevo.'); return; }
+      if (typeof JSZip === 'undefined') {
+        showAlert(alertEl, 'No se pudo cargar la librería de compresión (JSZip). Revisa tu conexión a internet y recarga la página.');
+        return;
+      }
+      const temaId = document.getElementById('temaSelect').value;
+      const tema = (currentReport.topics || []).filter(function (t) { return t.id === temaId; })[0];
+      if (!tema) { showAlert(alertEl, 'Elige un tema para descargar.'); return; }
+      const rows = getReportFilteredRows();
+      if (!rows.length) { showAlert(alertEl, 'No hay unidades para descargar con estos filtros.'); return; }
+      const monthName = currentReport.month.nombre;
+      const groups = groupTemaRows(rows, tema.id);
+      const resumen = [];
+
+      for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        const items = g.rows;
+        const withFiles = items.filter(function (it) { return it.tema && it.tema.files.length; });
+        // Aunque el contrato no tenga archivos registrados en el tema, se genera su ZIP
+        // con el RESUMEN_TEMA.txt: con «Todos los contratos» siempre bajan 3 ZIP, uno por contrato.
+        const zip = new JSZip();
+        const root = zip.folder(safeName(tema.nombre));
+        const usedUnits = {};
+        const tasks = [];
+        const unitInfos = {};
+        items.forEach(function (it) {
+          if (!it.tema || !it.tema.files.length) return;
+          const unitName = uniqueName(usedUnits, temaUnitFolderName(it.r));
+          const unit = root.folder(unitName);
+          const info = unitInfos[it.r.userId] = { r: it.r, unit: unit, unitName: unitName, used: {} };
+          const shortBase = shortTopicName(tema.nombre);
+          it.tema.files.forEach(function (f) {
+            // Nombre corto del tema: la UDS ya va en la carpeta, así que el archivo
+            // no necesita el prefijo «UDS_Tema_Fecha» del nombre guardado.
+            const fName = uniqueShortName(info.used, shortBase, fileExt(f.originalName));
+            tasks.push({ folder: unit, f: f, name: fName, unit: unitName, tema: tema.nombre, userId: it.r.userId });
+          });
+        });
+        zipState = { cancel: false, done: 0, errors: [] };
+        const state = zipState;
+        document.getElementById('zipModalBg').classList.add('open');
+        zipUi('Sincronizando con Drive…', 'Tema «' + tema.nombre + '» · ' + g.contratoNombre, 0, '');
+        document.getElementById('zipCancel').disabled = false;
+
+        // Nombre de carpeta del tema en Drive: Code.gs folderName_ solo cambia /\:*?"<>| por '-'.
+        // (safeName no sirve aquí: también colapsa espacios y recorta puntos finales.)
+        function temaDriveName(name) { return String(name || '').trim().replace(/[\\/:*?"<>|]/g, '-'); }
+
+        // Archivos agregados directamente en Drive dentro de la carpeta del tema
+        let scanWarn = '', extraCount = 0;
+        const extraByUnit = {}; // userId -> [nombres de archivo agregados en Drive]
+        try {
+          const found = await scanDriveExtras(items.map(function (it) { return it.r; }), currentReport.month.id, state);
+          Object.keys(found).forEach(function (uid) {
+            let info = unitInfos[uid];
+            const x = found[uid];
+            if (!x || !x.found) return;
+            if (!info) { // unidad sin archivos registrados, pero con archivos en Drive
+              const it0 = items.filter(function (it) { return it.r.userId === uid; })[0];
+              if (!it0) return;
+              const unitName = uniqueName(usedUnits, temaUnitFolderName(it0.r));
+              info = unitInfos[uid] = { r: it0.r, unit: root.folder(unitName), unitName: unitName, used: {} };
+            }
+            (x.files || []).forEach(function (ef) {
+              const rawParts = String(ef.path || '').split('/').filter(Boolean);
+              if (!rawParts.length || rawParts[0] !== temaDriveName(tema.nombre)) return; // no es de este tema
+              rawParts.shift();
+              const parts = rawParts.map(function (n) { return safeName(n, 100); });
+              let fileName = parts.pop();
+              if (!fileName) return;
+              if (String(ef.mimeType || '').indexOf('application/vnd.google-apps') === 0 && !/\.pdf$/i.test(fileName)) fileName += '.pdf';
+              const dir = parts.join('/');
+              // Los extras de Drive también llevan el nombre corto del tema.
+              const final = uniqueShortName(info.used, shortTopicName(tema.nombre), fileExt(fileName));
+              tasks.push({ folder: dir ? info.unit.folder(dir) : info.unit, drive: true, id: ef.id, f: { originalName: ef.path }, name: final, unit: info.unitName, tema: tema.nombre, userId: uid });
+              (extraByUnit[uid] = extraByUnit[uid] || []).push(fileName);
+              extraCount++;
+            });
+          });
+        } catch (err) {
+          scanWarn = 'No se pudo sincronizar con Drive (se incluyeron solo los archivos registrados): ' + err.message;
+        }
+        // El resumen se escribe tras el escaneo para que el total incluya los extras de Drive,
+        // y las unidades que solo tienen extras cuenten como «con archivos» en él.
+        const summaryItems = items.map(function (it) {
+          const ex = extraByUnit[it.r.userId] || [];
+          if (!ex.length) return it;
+          const tema2 = Object.assign({}, it.tema || { files: [] }, { files: (it.tema ? it.tema.files : []).concat(ex.map(function (n) { return { originalName: n + ' (de Drive)' }; })) });
+          return { r: it.r, tema: tema2 };
+        });
+        // Nombres cortos en el mismo orden de los archivos, para el mapa original → corto del resumen.
+        const shortByUser = {};
+        tasks.forEach(function (tk) { (shortByUser[tk.userId] = shortByUser[tk.userId] || []).push(tk.name); });
+        root.file('RESUMEN_TEMA.txt', buildTemaSummaryTxt(tema, monthName, g.contratoNombre, summaryItems, tasks.length, shortByUser));
+        if (state.cancel) { document.getElementById('zipModalBg').classList.remove('open'); zipState = null; return; }
+        zipUi('Preparando paquete…', g.contratoNombre + ' · ' + withFiles.length + ' unidad(es) · ' + tasks.length + ' archivo(s)', 10, '');
+
+        let idx = 0;
+        async function worker() {
+          while (!state.cancel) {
+            const i = idx++;
+            if (i >= tasks.length) return;
+            const tk = tasks[i];
+            try {
+              const res = tk.drive ? await gsRun('apiAdminDownloadDriveFile', token, tk.id) : await gsRun('apiAdminDownloadFile', token, tk.f.id);
+              tk.folder.file(tk.name, res.base64Data, { base64: true });
+            } catch (err) {
+              state.errors.push(tk.unit + ' / ' + tk.f.originalName + ' — ' + err.message);
+            }
+            state.done++;
+            zipUi('Descargando archivos…', 'Archivo ' + state.done + ' de ' + tasks.length,
+              tasks.length ? 10 + state.done / tasks.length * 80 : 90, state.errors.length ? state.errors.length + ' archivo(s) no se pudieron descargar' : '');
+          }
+        }
+        const pool = [];
+        for (let k = 0; k < 4; k++) pool.push(worker());
+        await Promise.all(pool);
+        if (state.cancel) { document.getElementById('zipModalBg').classList.remove('open'); zipState = null; return; }
+
+        if (state.errors.length || scanWarn) {
+          root.file('ERRORES.txt', '\uFEFF' + (scanWarn ? scanWarn + '\r\n\r\n' : '') +
+            (state.errors.length ? 'Archivos que no se pudieron incluir en el paquete:\r\n\r\n' + state.errors.join('\r\n') + '\r\n' : ''));
+        }
+        try {
+          document.getElementById('zipCancel').disabled = true;
+          zipUi('Comprimiendo…', 'Armando el archivo ZIP', 90, '');
+          const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } }, function (meta) {
+            zipUi('Comprimiendo…', 'Armando el archivo ZIP', 90 + meta.percent / 10, Math.round(meta.percent) + '%');
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = safeName(tema.nombre + '_' + monthName + '_' + g.contratoNombre).replace(/\s+/g, '_') + '.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+          resumen.push(g.contratoNombre + ': ' + withFiles.length + ' de ' + items.length + ' unidad(es) con archivos, ' + (tasks.length - state.errors.length) + ' archivo(s)' + (extraCount ? ' (' + extraCount + ' de Drive)' : '') + (state.errors.length ? ' · ' + state.errors.length + ' con error (ver ERRORES.txt)' : ''));
+        } catch (err) {
+          resumen.push(g.contratoNombre + ': no se pudo generar el ZIP — ' + err.message);
+        }
+        if (gi < groups.length - 1) await new Promise(function (res) { setTimeout(res, 600); });
+      }
+      document.getElementById('zipModalBg').classList.remove('open');
+      zipState = null;
+      showAlert(alertEl, 'Descarga por tema «' + tema.nombre + '» (' + monthName + '): ' + resumen.join(' · ') + '.', 'ok');
     }
 
     // ---------------- HISTORIAL DE CARGUES ----------------
